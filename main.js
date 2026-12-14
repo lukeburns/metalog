@@ -175,6 +175,7 @@ async function save() {
   const text = $('source').value;
   if (text === saved[file]) return;
   saved[file] = text;
+  unfollow('you made an edit'); // your edit starts from where they were, and is yours
   const response = await fetch(file, { method: 'PUT', body: text });
   if (!response.ok) setStatus(`Saving ${file} failed: HTTP ${response.status}`, true);
 }
@@ -212,12 +213,14 @@ async function startEditor() {
       // The files on disk are the start of the history. Going back there
       // takes away every edit at once; the edits stay in the log.
       clearTimeout(saveTimer);
+      unfollow();
       await moveHead(null);
     }
     const entry = event.target.closest('[data-event]');
     if (entry) {
       clearTimeout(saveTimer);
       await save();
+      unfollow();
       await moveHead(entry.dataset.event || null);
     }
   });
@@ -258,15 +261,58 @@ async function moveHead(id) {
 let session = null;
 const peers = new Map(); // peerId -> { author, head } once their log has been read, else {}
 
+// Following: your head goes wherever theirs goes, so you read what they read
+// and see their edits land as they make them. They are followed by key, so it
+// survives them reloading. It ends when you edit or pick an event yourself.
+let following = null; // an author key
+
+function unfollow(why) {
+  if (!following) return;
+  const who = following.split(':')[1].slice(0, 4);
+  following = null;
+  renderPeers();
+  if (why) setStatus(`Stopped following ${who}: ${why}.`);
+}
+
+let catchingUp = Promise.resolve();
+function catchUp() {
+  catchingUp = catchingUp.then(async () => {
+    const peer = [...peers.values()].find((candidate) => candidate.author === following);
+    if (!peer) return;
+    const { head, events } = await (await fetch('@log')).json();
+    const target = peer.head ?? null;
+    if (target === head) return;
+    // Their head may be an event that has not been accepted here.
+    if (target !== null && !events.some((event) => event.id === target)) return;
+    if (peer.author !== following) return; // stopped following while this was checking
+    const who = following.split(':')[1].slice(0, 4);
+    await moveHead(target);
+    setStatus(`Following ${who}.`);
+  }).catch((error) => console.warn('[follow]', error));
+}
+
 function renderPeers() {
   const name = new URLSearchParams(location.hash.slice(1)).get('room') ?? '';
   if (document.activeElement !== $('room-name')) $('room-name').value = name;
-  const tag = (peer) => (peer.author ? peer.author.split(':')[1].slice(0, 4) : 'connecting…');
-  $('peers').textContent = !session
-    ? 'Not in a room.'
-    : peers.size
-      ? `Connected to ${peers.size}: ${[...peers.values()].map(tag).join(', ')}`
-      : 'Waiting for others…';
+  const line = $('peers');
+  if (!session) return line.replaceChildren('Not in a room.');
+  if (!peers.size) return line.replaceChildren(following ? `Waiting for ${following.split(':')[1].slice(0, 4)}…` : 'Waiting for others…');
+  const parts = [`Connected to ${peers.size}:`];
+  for (const peer of new Map([...peers.values()].map((entry) => [entry.author, entry])).values()) {
+    if (!peer.author) {
+      parts.push(' connecting…');
+      continue;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.follow = peer.author;
+    button.setAttribute('aria-pressed', String(peer.author === following));
+    const who = peer.author.split(':')[1].slice(0, 4);
+    button.textContent = peer.author === following ? `following ${who}` : who;
+    button.title = peer.author === following ? 'Stop following' : `Follow ${who}: read whatever they are reading`;
+    parts.push(' ', button);
+  }
+  line.replaceChildren(...parts);
   $('peers').title = shots ? `Ball channel: ${Object.values(shots.paths()).join(', ') || 'no peers'}` : '';
 }
 
@@ -298,6 +344,7 @@ async function startRoom() {
         peers.set(peerId, { author, head });
         renderPeers();
         renderHistory();
+        if (author === following) catchUp();
         if (rejected.length) setStatus(`${rejected.length} of a peer's events could not be accepted: ${rejected[0].reason}.`, true);
         else if (added.length) setStatus(`${added.length} event${added.length === 1 ? '' : 's'} arrived from a peer.`);
       },
@@ -411,6 +458,16 @@ await ready;
   await startEditor();
   addEventListener('log-change', renderHistory);
   addEventListener('hashchange', startRoom);
+  $('peers').addEventListener('click', async (event) => {
+    const author = event.target.closest('[data-follow]')?.dataset.follow;
+    if (!author) return;
+    if (author === following) return unfollow();
+    clearTimeout(saveTimer);
+    await save();
+    following = author;
+    renderPeers();
+    catchUp();
+  });
   $('room').addEventListener('submit', (event) => {
     event.preventDefault();
     const name = $('room-name').value.trim();
