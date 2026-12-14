@@ -5305,15 +5305,15 @@
     if (uid !== -1 && !(isOwner && uid === inode.uid)) throw UV("EPERM", extra);
     if (gid !== -1 && !(isOwner && (gid === inode.gid || gid === egid || groups.includes(gid)))) throw UV("EPERM", extra);
   }
-  function _chown(stats, uid, gid) {
+  function _chown(stats2, uid, gid) {
     let valid = true;
-    if (!isNaN(uid) && uid >= 0 && uid < size_max) stats.uid = uid;
+    if (!isNaN(uid) && uid >= 0 && uid < size_max) stats2.uid = uid;
     else valid = false;
-    if (!isNaN(gid) && gid >= 0 && gid < size_max) stats.gid = gid;
+    if (!isNaN(gid) && gid >= 0 && gid < size_max) stats2.gid = gid;
     else valid = false;
-    if (stats.mode !== void 0 && !isDirectory({ mode: stats.mode })) {
-      stats.mode &= ~S_ISUID;
-      if (stats.mode & S_IXGRP) stats.mode &= ~S_ISGID;
+    if (stats2.mode !== void 0 && !isDirectory({ mode: stats2.mode })) {
+      stats2.mode &= ~S_ISUID;
+      if (stats2.mode & S_IXGRP) stats2.mode &= ~S_ISGID;
     }
     return valid;
   }
@@ -5807,8 +5807,8 @@
     if (sourceIsDirectory && destination.startsWith(source == "/" ? source : source + "/"))
       throw cpError("ERR_FS_CP_EINVAL", "EINVAL", `cannot copy ${source} to a subdirectory of self ${destination}`, destination);
   }
-  function cpSpecialFileError(stats, destination) {
-    const [code, kind] = stats.isSocket() ? ["ERR_FS_CP_SOCKET", "a socket file"] : stats.isFIFO() ? ["ERR_FS_CP_FIFO_PIPE", "a FIFO pipe"] : ["ERR_FS_CP_UNKNOWN", "an unknown file type"];
+  function cpSpecialFileError(stats2, destination) {
+    const [code, kind] = stats2.isSocket() ? ["ERR_FS_CP_SOCKET", "a socket file"] : stats2.isFIFO() ? ["ERR_FS_CP_FIFO_PIPE", "a FIFO pipe"] : ["ERR_FS_CP_UNKNOWN", "an unknown file type"];
     return cpError(code, "EINVAL", `cannot copy ${kind}: ${destination}`, destination);
   }
   function readFileBuffer(into, size) {
@@ -9347,8 +9347,8 @@
     }
   };
   function lazyDate(name) {
-    function store(stats, value) {
-      Object.defineProperty(stats, name, { value, writable: true, enumerable: true, configurable: true });
+    function store(stats2, value) {
+      Object.defineProperty(stats2, name, { value, writable: true, enumerable: true, configurable: true });
       return value;
     }
     return {
@@ -9502,9 +9502,9 @@
     if (!resolveFullWalk)
       try {
         const resolved = resolveMount(path, $);
-        const stats = resolved.cache.statSync(resolved.path);
-        if (!isSymbolicLink(stats) || preserveSymlinks) {
-          return { ...resolved, fullPath: path, stats };
+        const stats2 = resolved.cache.statSync(resolved.path);
+        if (!isSymbolicLink(stats2) || preserveSymlinks) {
+          return { ...resolved, fullPath: path, stats: stats2 };
         }
         isLink = true;
       } catch {
@@ -9521,10 +9521,10 @@
   function applyParentReference($, path, extra) {
     const parts = path.split("/");
     const index = parts.indexOf("..");
-    const { fullPath, stats } = resolve2($, parts.slice(0, index).join("/") || "/", false, extra);
+    const { fullPath, stats: stats2 } = resolve2($, parts.slice(0, index).join("/") || "/", false, extra);
     const $ex = { syscall: "stat", path, ...extra };
-    if (!stats) throw UV("ENOENT", $ex);
-    if (!isDirectory(stats)) throw UV("ENOTDIR", $ex);
+    if (!stats2) throw UV("ENOENT", $ex);
+    if (!isDirectory(stats2)) throw UV("ENOTDIR", $ex);
     return [dirname(fullPath), ...parts.slice(index + 1)].join("/");
   }
   function resolveParentReferences($, path) {
@@ -9540,26 +9540,26 @@
     if (target.split("/").includes("..")) return;
     const path = resolve.call($, real, target);
     try {
-      const stats = statReal($, path);
-      if (!isSymbolicLink(stats)) return { path, stats };
+      const stats2 = statReal($, path);
+      if (!isSymbolicLink(stats2)) return { path, stats: stats2 };
     } catch {
       return;
     }
   }
-  function resolveWalk($, walk, real, stats, pending) {
+  function resolveWalk($, walk, real, stats2, pending) {
     const { preserveSymlinks, extra } = walk;
     const $ex = { syscall: "stat", path: walk.original, ...extra };
     let links = 0;
     while (pending.length) {
       const name = pending.pop();
-      if (!isDirectory(stats)) throw UV("ENOTDIR", $ex);
+      if (!isDirectory(stats2)) throw UV("ENOTDIR", $ex);
       if (name == ".") continue;
       if (name == "..") {
         real = dirname(real);
-        stats = statReal($, real);
+        stats2 = statReal($, real);
         continue;
       }
-      assertSearchable($, stats, $ex);
+      assertSearchable($, stats2, $ex);
       const next = join(real, name);
       const resolved = resolveMount(next, $);
       let nextStats;
@@ -9573,7 +9573,7 @@
       }
       if (!isSymbolicLink(nextStats) || preserveSymlinks && !pending.length) {
         real = next;
-        stats = nextStats;
+        stats2 = nextStats;
         continue;
       }
       if (++links > maxSymlinks) throw UV("ELOOP", $ex);
@@ -9581,27 +9581,27 @@
       const direct = followDirect($, real, target);
       if (direct) {
         real = direct.path;
-        stats = direct.stats;
+        stats2 = direct.stats;
         continue;
       }
       pending.push(...walkComponents(target));
       if (!target.startsWith("/")) continue;
       real = "/";
-      stats = statReal($, real);
+      stats2 = statReal($, real);
     }
-    return { ...resolveMount(real, $), fullPath: real, stats };
+    return { ...resolveMount(real, $), fullPath: real, stats: stats2 };
   }
   function open($, path, opt) {
     path = normalizePath.call($, path);
     const mode = normalizeMode(opt.mode, 438), flag = parse2(opt.flag);
     path = resolve2($, path, opt.preserveSymlinks).fullPath;
     const { fs, cache, path: resolved } = resolveMount(path, $);
-    let stats;
+    let stats2;
     try {
-      stats = cache.statSync(resolved);
+      stats2 = cache.statSync(resolved);
     } catch {
     }
-    if (!stats) {
+    if (!stats2) {
       const env_1 = { stack: [], error: void 0, hasError: false };
       try {
         if (!(flag & O_CREAT)) {
@@ -9633,23 +9633,23 @@
         __disposeResources4(env_1);
       }
     }
-    if (flag & (O_WRONLY | O_RDWR | O_TRUNC)) assertWritable(fs, stats, { syscall: "open", path });
-    if (checkAccess && !hasAccess($, stats, toMode(flag))) {
+    if (flag & (O_WRONLY | O_RDWR | O_TRUNC)) assertWritable(fs, stats2, { syscall: "open", path });
+    if (checkAccess && !hasAccess($, stats2, toMode(flag))) {
       throw UV("EACCES", "open", path);
     }
     if (flag & O_EXCL) throw UV("EEXIST", "open", path);
-    if (!opt.allowDirectory && isDirectory(stats)) throw UV("EISDIR", "open", path);
-    const file = new Handle($, path, resolved, flag, cache.ref(resolved, stats));
+    if (!opt.allowDirectory && isDirectory(stats2)) throw UV("EISDIR", "open", path);
+    const file = new Handle($, path, resolved, flag, cache.ref(resolved, stats2));
     if (flag & O_TRUNC) file.truncateSync(0);
     return file;
   }
   function readlink(path) {
     path = normalizePath.call(this, path);
-    const { fs, stats, path: resolved } = resolve2(this, path, true, { syscall: "readlink" });
-    if (!stats) throw UV("ENOENT", "readlink", path);
-    if (checkAccess && !hasAccess(this, stats, R_OK)) throw UV("EACCES", "readlink", path);
-    if (!isSymbolicLink(stats)) throw UV("EINVAL", "readlink", path);
-    const size = stats.size;
+    const { fs, stats: stats2, path: resolved } = resolve2(this, path, true, { syscall: "readlink" });
+    if (!stats2) throw UV("ENOENT", "readlink", path);
+    if (checkAccess && !hasAccess(this, stats2, R_OK)) throw UV("EACCES", "readlink", path);
+    if (!isSymbolicLink(stats2)) throw UV("EINVAL", "readlink", path);
+    const size = stats2.size;
     const data = new Uint8Array(size);
     return decodeUTF8(data.subarray(0, fs.readSync(resolved, data, 0, size)));
   }
@@ -9676,9 +9676,9 @@
           } catch {
           }
           if (existing) {
-            const stats = isSymbolicLink(existing) ? resolve2(this, path2, false, $ex).stats : existing;
-            if (!stats) throw UV("ENOENT", $ex);
-            if (!isDirectory(stats)) throw UV(resolved == target ? "EEXIST" : "ENOTDIR", $ex);
+            const stats2 = isSymbolicLink(existing) ? resolve2(this, path2, false, $ex).stats : existing;
+            if (!stats2) throw UV("ENOENT", $ex);
+            if (!isDirectory(stats2)) throw UV(resolved == target ? "EEXIST" : "ENOTDIR", $ex);
             return existing;
           }
           if (followed && fs.existsSync(join(parentPath, basename(path2)))) throw UV("ENOENT", $ex);
@@ -9724,14 +9724,14 @@
   function readdir(path, options = {}) {
     path = normalizePath.call(this, path);
     const { fs, cache, path: resolved } = resolve2(this, path);
-    const stats = cache.statSync(resolved, { path, syscall: "scandir" });
-    if (checkAccess && !hasAccess(this, stats, R_OK)) throw UV("EACCES", "scandir", path);
-    if (!isDirectory(stats)) throw UV("ENOTDIR", "scandir", path);
+    const stats2 = cache.statSync(resolved, { path, syscall: "scandir" });
+    if (checkAccess && !hasAccess(this, stats2, R_OK)) throw UV("EACCES", "scandir", path);
+    if (!isDirectory(stats2)) throw UV("ENOTDIR", "scandir", path);
     let entries2;
     {
       const env_3 = { stack: [], error: void 0, hasError: false };
       try {
-        const _ = __addDisposableResource4(env_3, cache.lockSync(resolved, "ro", stats), false);
+        const _ = __addDisposableResource4(env_3, cache.lockSync(resolved, "ro", stats2), false);
         entries2 = fs.readdirSync(resolved);
       } catch (e_3) {
         env_3.error = e_3;
@@ -9815,9 +9815,9 @@
       const { fs, cache, path: resolved } = resolve2(this, target, true, $ex);
       const dst = resolve2(this, link5, true, $ex);
       if (fs.uuid !== dst.fs.uuid) throw UV("EXDEV", $ex);
-      const stats = cache.statSync(resolved, $ex);
+      const stats2 = cache.statSync(resolved, $ex);
       if (checkAccess) {
-        if (!hasAccess(this, stats, R_OK)) throw UV("EACCES", $ex);
+        if (!hasAccess(this, stats2, R_OK)) throw UV("EACCES", $ex);
         const dirStats = cache.statSync(dirname(resolved), $ex);
         if (!hasAccess(this, dirStats, R_OK)) throw UV("EACCES", $ex);
         const destStats = cache.statSync(dirname(dst.path), $ex);
@@ -9836,8 +9836,8 @@
   function stat2(path, lstat3) {
     path = normalizePath.call(this, path);
     const extra = { syscall: lstat3 ? "lstat" : "stat", path };
-    let stats;
-    if (!lstat3) stats = resolve2(this, path, false, extra).stats;
+    let stats2;
+    if (!lstat3) stats2 = resolve2(this, path, false, extra).stats;
     else {
       const { base, dir } = parse(path);
       const parent = resolve2(this, dir, false, extra);
@@ -9847,19 +9847,19 @@
       const fs = mounted2 || parent.fs;
       const target = mounted2 ? "/" : join(parent.path, base);
       try {
-        stats = cacheOf(fs).statSync(target);
+        stats2 = cacheOf(fs).statSync(target);
       } catch (e2) {
         setUVMessage(Object.assign(e2, extra));
         throw e2;
       }
     }
-    if (!stats) throw UV("ENOENT", extra);
-    return stats;
+    if (!stats2) throw UV("ENOENT", extra);
+    return stats2;
   }
   function _openMetadata($, path, syscall, noFollow) {
-    const { fullPath, cache, path: resolved, stats } = resolve2($, path, noFollow, { syscall });
-    if (!stats) throw UV("ENOENT", syscall, path);
-    return new Handle($, fullPath, resolved, O_RDONLY, cache.ref(resolved, stats));
+    const { fullPath, cache, path: resolved, stats: stats2 } = resolve2($, path, noFollow, { syscall });
+    if (!stats2) throw UV("ENOENT", syscall, path);
+    return new Handle($, fullPath, resolved, O_RDONLY, cache.ref(resolved, stats2));
   }
   function chmod(path, mode, noFollow) {
     const env_6 = { stack: [], error: void 0, hasError: false };
@@ -10130,24 +10130,24 @@
     }
   }
   function statSync(path, options) {
-    let stats;
+    let stats2;
     try {
-      stats = stat2.call(this, path, false);
+      stats2 = stat2.call(this, path, false);
     } catch (e2) {
       if (options?.throwIfNoEntry === false && isNoEntry(e2)) return;
       throw e2;
     }
-    return options?.bigint ? BigIntStats.from(stats) : Stats.from(stats);
+    return options?.bigint ? BigIntStats.from(stats2) : Stats.from(stats2);
   }
   function lstatSync(path, options) {
-    let stats;
+    let stats2;
     try {
-      stats = stat2.call(this, path, true);
+      stats2 = stat2.call(this, path, true);
     } catch (e2) {
       if (options?.throwIfNoEntry === false && isNoEntry(e2)) return;
       throw e2;
     }
-    return options?.bigint ? BigIntStats.from(stats) : Stats.from(stats);
+    return options?.bigint ? BigIntStats.from(stats2) : Stats.from(stats2);
   }
   function truncateSync(path, len = 0) {
     const env_1 = { stack: [], error: void 0, hasError: false };
@@ -10268,8 +10268,8 @@
     }
   }
   function fstatSync(fd, options) {
-    const stats = fromFD(this, fd).stat();
-    return options?.bigint ? BigIntStats.from(stats) : Stats.from(stats);
+    const stats2 = fromFD(this, fd).stat();
+    return options?.bigint ? BigIntStats.from(stats2) : Stats.from(stats2);
   }
   function closeSync(fd) {
     const handle = fromFD(this, fd);
@@ -10340,9 +10340,9 @@
     try {
       path = normalizePath.call(this, path);
       const { fs, cache, path: resolved } = resolve2(this, path, true);
-      const stats = cache.statSync(resolved, { path, syscall: "rmdir" });
-      if (!isDirectory(stats)) throw UV("ENOTDIR", "rmdir", path);
-      assertRemovable(this, cache.statSync(dirname(resolved), { path, syscall: "rmdir" }), stats, { syscall: "rmdir", path });
+      const stats2 = cache.statSync(resolved, { path, syscall: "rmdir" });
+      if (!isDirectory(stats2)) throw UV("ENOTDIR", "rmdir", path);
+      assertRemovable(this, cache.statSync(dirname(resolved), { path, syscall: "rmdir" }), stats2, { syscall: "rmdir", path });
       const _ = __addDisposableResource5(env_6, cache.lockSync(dirname(resolved), "rw"), false);
       wrap(fs, "rmdirSync", path)(resolved);
       cache.remove(resolved);
@@ -10442,15 +10442,15 @@
   }
   function rmSync(path, options) {
     path = normalizePath.call(this, path);
-    let stats;
+    let stats2;
     try {
       path = resolveParentReferences(this, path);
-      stats = lstatSync.call(this, path);
+      stats2 = lstatSync.call(this, path);
     } catch (error3) {
       if (error3.code != "ENOENT" || !options?.force) throw error3;
     }
-    if (!stats) return;
-    switch (stats.mode & S_IFMT) {
+    if (!stats2) return;
+    switch (stats2.mode & S_IFMT) {
       case S_IFDIR:
         if (!options?.recursive) throw rmDirectoryError(path);
         for (const entry of readdirSync.call(this, path)) {
@@ -10590,8 +10590,8 @@
       const descent = _globDescent(normalizedPatterns, relativePath);
       if (!descent) return false;
       try {
-        const stats = lstatSync.call($, path);
-        if (!stats.isSymbolicLink()) return stats.isDirectory();
+        const stats2 = lstatSync.call($, path);
+        if (!stats2.isSymbolicLink()) return stats2.isDirectory();
         return (followSymlinks || descent == "literal") && statSync.call($, path).isDirectory();
       } catch {
         return false;
@@ -10863,9 +10863,9 @@
     if (!resolveFullWalk)
       try {
         const resolved = resolveMount(path, $);
-        const stats = await resolved.cache.stat(resolved.path);
-        if (!isSymbolicLink(stats) || preserveSymlinks) {
-          return { ...resolved, fullPath: path, stats };
+        const stats2 = await resolved.cache.stat(resolved.path);
+        if (!isSymbolicLink(stats2) || preserveSymlinks) {
+          return { ...resolved, fullPath: path, stats: stats2 };
         }
         isLink = true;
       } catch {
@@ -10882,10 +10882,10 @@
   async function applyParentReference2($, path, extra) {
     const parts = path.split("/");
     const index = parts.indexOf("..");
-    const { fullPath, stats } = await resolve3($, parts.slice(0, index).join("/") || "/", false, extra);
+    const { fullPath, stats: stats2 } = await resolve3($, parts.slice(0, index).join("/") || "/", false, extra);
     const $ex = { syscall: "stat", path, ...extra };
-    if (!stats) throw UV("ENOENT", $ex);
-    if (!isDirectory(stats)) throw UV("ENOTDIR", $ex);
+    if (!stats2) throw UV("ENOENT", $ex);
+    if (!isDirectory(stats2)) throw UV("ENOTDIR", $ex);
     return [dirname(fullPath), ...parts.slice(index + 1)].join("/");
   }
   async function resolveParentReferences2($, path) {
@@ -10900,23 +10900,23 @@
   async function followDirect2($, real, target) {
     if (target.split("/").includes("..")) return;
     const path = resolve.call($, real, target);
-    const stats = await statReal2($, path).catch(() => void 0);
-    if (stats && !isSymbolicLink(stats)) return { path, stats };
+    const stats2 = await statReal2($, path).catch(() => void 0);
+    if (stats2 && !isSymbolicLink(stats2)) return { path, stats: stats2 };
   }
-  async function resolveWalk2($, walk, real, stats, pending) {
+  async function resolveWalk2($, walk, real, stats2, pending) {
     const { preserveSymlinks, extra } = walk;
     const $ex = { syscall: "stat", path: walk.original, ...extra };
     let links = 0;
     while (pending.length) {
       const name = pending.pop();
-      if (!isDirectory(stats)) throw UV("ENOTDIR", $ex);
+      if (!isDirectory(stats2)) throw UV("ENOTDIR", $ex);
       if (name == ".") continue;
       if (name == "..") {
         real = dirname(real);
-        stats = await statReal2($, real);
+        stats2 = await statReal2($, real);
         continue;
       }
-      assertSearchable($, stats, $ex);
+      assertSearchable($, stats2, $ex);
       const next = join(real, name);
       const resolved = resolveMount(next, $);
       const nextStats = await resolved.cache.stat(resolved.path).catch((e2) => {
@@ -10930,7 +10930,7 @@
       }
       if (!isSymbolicLink(nextStats) || preserveSymlinks && !pending.length) {
         real = next;
-        stats = nextStats;
+        stats2 = nextStats;
         continue;
       }
       if (++links > maxSymlinks) throw UV("ELOOP", $ex);
@@ -10938,22 +10938,22 @@
       const direct = await followDirect2($, real, target);
       if (direct) {
         real = direct.path;
-        stats = direct.stats;
+        stats2 = direct.stats;
         continue;
       }
       pending.push(...walkComponents(target));
       if (!target.startsWith("/")) continue;
       real = "/";
-      stats = await statReal2($, real);
+      stats2 = await statReal2($, real);
     }
-    return { ...resolveMount(real, $), fullPath: real, stats };
+    return { ...resolveMount(real, $), fullPath: real, stats: stats2 };
   }
   async function open2($, path, opt) {
     path = normalizePath.call($, path);
     const mode = normalizeMode(opt.mode, 438), flag = parse2(opt.flag);
     const $ex = { syscall: "open", path };
-    let { fs, cache, path: resolved, stats } = await resolve3($, path, opt.preserveSymlinks, $ex);
-    if (!stats) {
+    let { fs, cache, path: resolved, stats: stats2 } = await resolve3($, path, opt.preserveSymlinks, $ex);
+    if (!stats2) {
       const env_1 = { stack: [], error: void 0, hasError: false };
       try {
         if (!(flag & O_CREAT)) throw UV("ENOENT", $ex);
@@ -10964,8 +10964,8 @@
         if (!isDirectory(parentStats)) throw UV("ENOTDIR", "open", dirname(path));
         if (!opt.allowDirectory && isDirectory({ mode })) throw UV("EISDIR", "open", path);
         const _ = __addDisposableResource6(env_1, await cache.lock(parentPath, "rw", parentStats), false);
-        stats = await cache.stat(resolved).catch(() => void 0);
-        if (!stats) {
+        stats2 = await cache.stat(resolved).catch(() => void 0);
+        if (!stats2) {
           const { euid: uid, egid: gid } = contextOf($).credentials;
           const inode = await fs.createFile(resolved, {
             mode: applyUmask($, mode),
@@ -10982,22 +10982,22 @@
         __disposeResources6(env_1);
       }
     }
-    if (flag & (O_WRONLY | O_RDWR | O_TRUNC)) assertWritable(fs, stats, $ex);
-    if (checkAccess && !hasAccess($, stats, toMode(flag))) throw UV("EACCES", $ex);
+    if (flag & (O_WRONLY | O_RDWR | O_TRUNC)) assertWritable(fs, stats2, $ex);
+    if (checkAccess && !hasAccess($, stats2, toMode(flag))) throw UV("EACCES", $ex);
     if (flag & O_EXCL) throw UV("EEXIST", $ex);
-    if (!opt.allowDirectory && isDirectory(stats)) throw UV("EISDIR", "open", path);
-    const handle = new Handle($, path, resolved, flag, cache.ref(resolved, stats));
+    if (!opt.allowDirectory && isDirectory(stats2)) throw UV("EISDIR", "open", path);
+    const handle = new Handle($, path, resolved, flag, cache.ref(resolved, stats2));
     if (flag & O_TRUNC) await handle.truncate(0);
     return handle;
   }
   async function readlink2(path) {
     path = normalizePath.call(this, path);
     const $ex = { syscall: "readlink", path };
-    const { fs, stats, path: resolved } = await resolve3(this, path, true, $ex);
-    if (!stats) throw UV("ENOENT", $ex);
-    if (checkAccess && !hasAccess(this, stats, R_OK)) throw UV("EACCES", $ex);
-    if (!isSymbolicLink(stats)) throw UV("EINVAL", $ex);
-    const size = stats.size;
+    const { fs, stats: stats2, path: resolved } = await resolve3(this, path, true, $ex);
+    if (!stats2) throw UV("ENOENT", $ex);
+    if (checkAccess && !hasAccess(this, stats2, R_OK)) throw UV("EACCES", $ex);
+    if (!isSymbolicLink(stats2)) throw UV("EINVAL", $ex);
+    const size = stats2.size;
     const data = new Uint8Array(size);
     return decodeUTF8(data.subarray(0, await fs.read(resolved, data, 0, size)));
   }
@@ -11021,9 +11021,9 @@
         if (recursive) {
           const existing = await cache.stat(resolved).catch(() => null);
           if (existing) {
-            const stats = isSymbolicLink(existing) ? (await resolve3(this, path2, false, $ex)).stats : existing;
-            if (!stats) throw UV("ENOENT", $ex);
-            if (!isDirectory(stats)) throw UV(resolved == target ? "EEXIST" : "ENOTDIR", $ex);
+            const stats2 = isSymbolicLink(existing) ? (await resolve3(this, path2, false, $ex)).stats : existing;
+            if (!stats2) throw UV("ENOENT", $ex);
+            if (!isDirectory(stats2)) throw UV(resolved == target ? "EEXIST" : "ENOTDIR", $ex);
             return existing;
           }
           if (followed && await fs.exists(join(parentPath, basename(path2)))) throw UV("ENOTDIR", "mkdir", path2);
@@ -11068,15 +11068,15 @@
   async function readdir3(path, options = {}) {
     path = normalizePath.call(this, path);
     const $ex = { syscall: "scandir", path };
-    const { fs, cache, path: resolved, stats } = await resolve3(this, path, false, $ex);
-    if (!stats) throw UV("ENOENT", $ex);
-    if (checkAccess && !hasAccess(this, stats, R_OK)) throw UV("EACCES", $ex);
-    if (!isDirectory(stats)) throw UV("ENOTDIR", $ex);
+    const { fs, cache, path: resolved, stats: stats2 } = await resolve3(this, path, false, $ex);
+    if (!stats2) throw UV("ENOENT", $ex);
+    if (checkAccess && !hasAccess(this, stats2, R_OK)) throw UV("EACCES", $ex);
+    if (!isDirectory(stats2)) throw UV("ENOTDIR", $ex);
     let entries2;
     {
       const env_3 = { stack: [], error: void 0, hasError: false };
       try {
-        const _ = __addDisposableResource6(env_3, await cache.lock(resolved, "ro", stats), false);
+        const _ = __addDisposableResource6(env_3, await cache.lock(resolved, "ro", stats2), false);
         entries2 = await fs.readdir(resolved);
       } catch (e_3) {
         env_3.error = e_3;
@@ -11156,9 +11156,9 @@
       const { fs, cache, path: resolved } = await resolve3(this, target, true, $ex);
       const dst = await resolve3(this, link5, true, $ex);
       if (fs.uuid != dst.fs.uuid) throw UV("EXDEV", $ex);
-      const stats = await cache.stat(resolved, $ex);
+      const stats2 = await cache.stat(resolved, $ex);
       if (checkAccess) {
-        if (!hasAccess(this, stats, R_OK)) throw UV("EACCES", $ex);
+        if (!hasAccess(this, stats2, R_OK)) throw UV("EACCES", $ex);
         const dirStats = await cache.stat(dirname(resolved), $ex);
         if (!hasAccess(this, dirStats, R_OK)) throw UV("EACCES", $ex);
         const destStats = await cache.stat(dirname(dst.path), $ex);
@@ -11177,8 +11177,8 @@
   async function stat3(path, lstat3) {
     path = normalizePath.call(this, path);
     const extra = { syscall: lstat3 ? "lstat" : "stat", path };
-    let stats;
-    if (!lstat3) stats = (await resolve3(this, path, false, extra)).stats;
+    let stats2;
+    if (!lstat3) stats2 = (await resolve3(this, path, false, extra)).stats;
     else {
       const { base, dir } = parse(path);
       const parent = await resolve3(this, dir, false, extra);
@@ -11187,15 +11187,15 @@
       const mounted2 = base && mounts.get(join(root, parent.fullPath, base));
       const fs = mounted2 || parent.fs;
       const target = mounted2 ? "/" : join(parent.path, base);
-      stats = await cacheOf(fs).stat(target).catch(rethrow(extra));
+      stats2 = await cacheOf(fs).stat(target).catch(rethrow(extra));
     }
-    if (!stats) throw UV("ENOENT", extra);
-    return stats;
+    if (!stats2) throw UV("ENOENT", extra);
+    return stats2;
   }
   async function _openMetadata2($, path, syscall, noFollow) {
-    const { fullPath, cache, path: resolved, stats } = await resolve3($, path, noFollow, { syscall });
-    if (!stats) throw UV("ENOENT", syscall, path);
-    return new Handle($, fullPath, resolved, O_RDONLY, cache.ref(resolved, stats));
+    const { fullPath, cache, path: resolved, stats: stats2 } = await resolve3($, path, noFollow, { syscall });
+    if (!stats2) throw UV("ENOENT", syscall, path);
+    return new Handle($, fullPath, resolved, O_RDONLY, cache.ref(resolved, stats2));
   }
   async function chmod2(path, mode, noFollow) {
     const env_6 = { stack: [], error: void 0, hasError: false };
@@ -16469,18 +16469,18 @@
     }
   }
   async function stat4(path, options) {
-    let stats;
+    let stats2;
     try {
-      stats = await raceSignal(() => stat3.call(this, path, false), options?.signal);
+      stats2 = await raceSignal(() => stat3.call(this, path, false), options?.signal);
     } catch (e2) {
       if (options?.throwIfNoEntry === false && isNoEntry(e2)) return;
       throw e2;
     }
-    return options?.bigint ? BigIntStats.from(stats) : Stats.from(stats);
+    return options?.bigint ? BigIntStats.from(stats2) : Stats.from(stats2);
   }
   async function lstat(path, options) {
-    const stats = await raceSignal(() => stat3.call(this, path, true), options?.signal);
-    return options?.bigint ? BigIntStats.from(stats) : Stats.from(stats);
+    const stats2 = await raceSignal(() => stat3.call(this, path, true), options?.signal);
+    return options?.bigint ? BigIntStats.from(stats2) : Stats.from(stats2);
   }
   async function truncate(path, len = 0) {
     const env_1 = { stack: [], error: void 0, hasError: false };
@@ -16501,8 +16501,8 @@
       path = normalizePath.call(this, path);
       const $ex = { syscall: "unlink", path };
       const { fs, cache, path: resolved } = await resolve3(this, path, true, $ex);
-      const stats = await cache.stat(resolved).catch(rethrow($ex));
-      assertRemovable(this, await cache.stat(dirname(resolved)).catch(rethrow($ex)), stats, $ex);
+      const stats2 = await cache.stat(resolved).catch(rethrow($ex));
+      assertRemovable(this, await cache.stat(dirname(resolved)).catch(rethrow($ex)), stats2, $ex);
       const _ = __addDisposableResource7(env_2, await cache.lock(dirname(resolved), "rw"), false);
       await fs.unlink(resolved).catch(rethrow($ex));
       cache.remove(resolved);
@@ -16591,10 +16591,10 @@
       path = normalizePath.call(this, path);
       const { fs, cache, path: resolved } = await resolve3(this, path, true);
       const $ex = { syscall: "rmdir", path };
-      const stats = await cache.stat(resolved).catch(rethrow($ex));
-      if (!stats) throw UV("ENOENT", $ex);
-      if (!isDirectory(stats)) throw UV("ENOTDIR", $ex);
-      assertRemovable(this, await cache.stat(dirname(resolved)).catch(rethrow($ex)), stats, $ex);
+      const stats2 = await cache.stat(resolved).catch(rethrow($ex));
+      if (!stats2) throw UV("ENOENT", $ex);
+      if (!isDirectory(stats2)) throw UV("ENOTDIR", $ex);
+      assertRemovable(this, await cache.stat(dirname(resolved)).catch(rethrow($ex)), stats2, $ex);
       const _ = __addDisposableResource7(env_6, await cache.lock(dirname(resolved), "rw"), false);
       await fs.rmdir(resolved).catch(rethrow($ex));
       cache.remove(resolved);
@@ -16746,20 +16746,20 @@
   }
   async function access(path, mode = F_OK) {
     if (!checkAccess) return;
-    const stats = await stat4.call(this, path);
-    if (!stats.hasAccess(mode, this)) throw UV("EACCES", "access", path.toString());
+    const stats2 = await stat4.call(this, path);
+    if (!stats2.hasAccess(mode, this)) throw UV("EACCES", "access", path.toString());
   }
   async function rm(path, options) {
     path = normalizePath.call(this, path);
-    let stats;
+    let stats2;
     try {
       path = await resolveParentReferences2(this, path);
-      stats = await lstat.call(this, path);
+      stats2 = await lstat.call(this, path);
     } catch (error3) {
       if (error3.code != "ENOENT" || !options?.force) throw error3;
     }
-    if (!stats) return;
-    switch (stats.mode & S_IFMT) {
+    if (!stats2) return;
+    switch (stats2.mode & S_IFMT) {
       case S_IFDIR:
         if (!options?.recursive) throw rmDirectoryError(path);
         for (const entry of await readdir2.call(this, path)) {
@@ -16876,8 +16876,8 @@
       const descent = _globDescent(normalizedPatterns, relativePath);
       if (!descent) return false;
       try {
-        const stats = await lstat.call($, path);
-        if (!stats.isSymbolicLink()) return stats.isDirectory();
+        const stats2 = await lstat.call($, path);
+        if (!stats2.isSymbolicLink()) return stats2.isDirectory();
         return (followSymlinks || descent == "literal") && (await stat4.call($, path)).isDirectory();
       } catch {
         return false;
@@ -17677,23 +17677,23 @@
        * @param space Bytes reserved for data being loaded, since files are loaded concurrently
        */
       async _preload(cache, path, space) {
-        const stats = await this._unpatched.stat(path);
-        cache.add(path, stats);
-        if (isDirectory(stats)) {
+        const stats2 = await this._unpatched.stat(path);
+        cache.add(path, stats2);
+        if (isDirectory(stats2)) {
           const names = await this._unpatched.readdir(path);
           await Promise.all(names.map((name) => this._preload(cache, join(path, name), space)));
           return;
         }
-        if (!stats.size || cache.totalSize + space.reserved + stats.size > cache.maxSize) return;
-        space.reserved += stats.size;
+        if (!stats2.size || cache.totalSize + space.reserved + stats2.size > cache.maxSize) return;
+        space.reserved += stats2.size;
         try {
           const env_1 = { stack: [], error: void 0, hasError: false };
           try {
             const _ = __addDisposableResource8(env_1, await this._cacheSemaphore?.get() || { [Symbol.dispose]() {
             } }, false);
             const version = cache.version(path);
-            const data = new Uint8Array(stats.size);
-            await this._unpatched.read(path, data, 0, stats.size);
+            const data = new Uint8Array(stats2.size);
+            await this._unpatched.read(path, data, 0, stats2.size);
             cache.load(path, data, version);
           } catch (e_1) {
             env_1.error = e_1;
@@ -17702,7 +17702,7 @@
             __disposeResources8(env_1);
           }
         } finally {
-          space.reserved -= stats.size;
+          space.reserved -= stats2.size;
         }
       }
       /** Loads a file's data into the cache in the background, after queued changes are written */
@@ -18194,11 +18194,11 @@
   });
   function stat5(path, options, callback = nop2) {
     callback = typeof options == "function" ? options : callback;
-    stat4.call(this, path, typeof options != "function" ? options : {}).then((stats) => callback(null, stats), callback);
+    stat4.call(this, path, typeof options != "function" ? options : {}).then((stats2) => callback(null, stats2), callback);
   }
   function lstat2(path, options, callback = nop2) {
     callback = typeof options == "function" ? options : callback;
-    lstat.call(this, path, typeof options != "function" ? options : {}).then((stats) => callback(null, stats), callback);
+    lstat.call(this, path, typeof options != "function" ? options : {}).then((stats2) => callback(null, stats2), callback);
   }
   function truncate2(path, cbLen = 0, cb = nop2) {
     cb = typeof cbLen === "function" ? cbLen : cb;
@@ -18235,7 +18235,7 @@
   }
   function fstat(fd, options, cb = nop2) {
     cb = typeof options == "function" ? options : cb;
-    new FileHandle(this, fd).stat().then((stats) => cb(null, typeof options == "object" && options?.bigint ? BigIntStats.from(stats) : stats), cb);
+    new FileHandle(this, fd).stat().then((stats2) => cb(null, typeof options == "object" && options?.bigint ? BigIntStats.from(stats2) : stats2), cb);
   }
   function close(fd, cb = nop2) {
     new FileHandle(this, fd).close().then(() => cb(null), cb);
@@ -19771,25 +19771,25 @@
 
   // node_modules/@zenfs/dom/dist/xml.js
   function get_stats(node) {
-    const stats = {};
+    const stats2 = {};
     for (const key of _inode_fields) {
       const value = node.getAttribute(key);
       if (value === null)
         continue;
-      stats[key] = key == "ino" || key == "data" ? BigInt("0x" + value) : parseInt(value, 16);
+      stats2[key] = key == "ino" || key == "data" ? BigInt("0x" + value) : parseInt(value, 16);
     }
-    const inode = new Inode(stats);
+    const inode = new Inode(stats2);
     inode.attributes.fromJSON(JSON.parse(node.getAttribute("attributes") ?? "{}"));
     return inode;
   }
-  function set_stats(node, stats) {
+  function set_stats(node, stats2) {
     for (const key of _inode_fields) {
-      const value = stats[key];
+      const value = stats2[key];
       if (value !== void 0)
         node.setAttribute(key, value.toString(16));
     }
-    if (stats.attributes)
-      node.setAttribute("attributes", JSON.stringify(stats.attributes.toJSON()));
+    if (stats2.attributes)
+      node.setAttribute("attributes", JSON.stringify(stats2.attributes.toJSON()));
   }
   function get_paths(node, contents = false) {
     let paths;
@@ -19920,11 +19920,11 @@
       }
       throw withErrno("ENOENT");
     }
-    create(syscall, path, stats) {
+    create(syscall, path, stats2) {
       if (this.existsSync(path))
         throw withErrno("EEXIST");
       const node = this.root.ownerDocument.createElement("file");
-      set_stats(node, stats);
+      set_stats(node, stats2);
       this.add(syscall, node, path);
       this.root.appendChild(node);
       return node;
@@ -27307,6 +27307,7 @@
   var hmr_client_default = "// Hot module replacement runtime. Runs in the page; the service worker serves it at\n// <scope>/@hmr/client.js and injects an import of it into every module it serves.\n//\n// It implements the `import.meta.hot` API from Vite (https://vite.dev/guide/api-hmr):\n// accept, dispose, data, invalidate, on/off. Differences from Vite are noted inline.\n//\n// Module ids are URL paths with the query removed and decoded: \"/enemy.js\".\n\nconst scope = new URL('..', import.meta.url); // the service worker scope\n\n// This page is running under the service worker, so the bootstrap's reload (see\n// app.js) worked. Clear its marker so the next hard reload can recover the same way.\ntry {\n  sessionStorage.removeItem('sw-bootstrap-reloaded-at');\n} catch {\n  // no sessionStorage here (a worker, or storage blocked)\n}\nconst channel = new BroadcastChannel(`hmr:${scope.href}`);\n\nconst idOf = (url, base) => decodeURIComponent(new URL(url, base).pathname);\nconst hrefOf = (id) => encodeURI(id).replace(/[?#]/g, encodeURIComponent);\n\n// The module graph of this page, built as modules load.\n//   deps / importers  static imports only; a module loaded with import() is a root\n//   self / accepted   what the service worker found by reading the source for\n//                     import.meta.hot.accept(...) calls\nconst nodes = new Map();\nfunction node(id) {\n  let n = nodes.get(id);\n  if (!n) {\n    n = {\n      id, deps: new Set(), importers: new Set(), self: false, accepted: new Set(),\n      selfCallbacks: [], depCallbacks: [], disposers: [], data: {},\n    };\n    nodes.set(id, n);\n  }\n  return n;\n}\n\n// Listeners added with hot.on(), remembered per module so that they are dropped\n// when the module is replaced.\nconst listeners = new Map(); // event -> Map(callback -> owner id)\nfunction emit(event, payload) {\n  for (const callback of [...(listeners.get(event)?.keys() ?? [])]) {\n    try {\n      callback(payload);\n    } catch (error) {\n      console.error(error);\n    }\n  }\n}\n\nfunction reportError(error, id) {\n  console.error(`[hmr] ${id}:`, error);\n  emit('vite:error', { err: error, path: id });\n}\n\n// Every full reload is announced first with a cancellable `hmr-reload` event on\n// the window. A page that can apply the change itself (say, by morphing new HTML\n// into the document) calls event.preventDefault() and the reload is skipped.\n//   detail.kind    'html' (this page's document changed), 'module' (a change no\n//                  module accepts) or 'invalidate' (a module asked for it)\n//   detail.path    the file that changed\n//   detail.reason  the same, as a sentence\nfunction fullReload(kind, path, reason) {\n  if (typeof dispatchEvent === 'function') {\n    const event = new CustomEvent('hmr-reload', { cancelable: true, detail: { kind, path, reason } });\n    if (!dispatchEvent(event)) {\n      console.log(`[hmr] full reload cancelled by the page: ${reason}`);\n      return;\n    }\n  }\n  console.log(`[hmr] full reload: ${reason}`);\n  emit('vite:beforeFullReload', { type: 'full-reload' });\n  if (typeof location !== 'undefined' && location.reload) location.reload();\n}\n\n// Called by the line the service worker adds to the top of every module.\nexport function createHotContext(url, info) {\n  const id = idOf(url);\n  const n = node(id);\n\n  // A new version of the module is starting: replace what the previous one registered.\n  for (const dep of n.deps) node(dep).importers.delete(id);\n  n.deps = new Set(info.deps);\n  for (const dep of n.deps) node(dep).importers.add(id);\n  n.self = info.self;\n  n.accepted = new Set(info.accepted);\n  n.selfCallbacks = [];\n  n.depCallbacks = [];\n  n.disposers = [];\n  for (const callbacks of listeners.values()) {\n    for (const [callback, owner] of callbacks) if (owner === id) callbacks.delete(callback);\n  }\n\n  const undetected = (what) => console.warn(\n    `[hmr] ${id}: ${what} was not found by reading the source, so it will be ignored. ` +\n    'Write the call out literally: import.meta.hot.accept(...) with string literal paths.'\n  );\n\n  return {\n    // Survives from dispose() of the old version to the new version.\n    get data() {\n      return n.data;\n    },\n\n    // accept()                 this module can replace itself\n    // accept(callback)         same; the old version's callback gets the new module\n    // accept('./dep.js', cb)   this module handles a new version of a dependency\n    // accept(['./a.js'], cb)   same for several; cb gets an array\n    accept(deps, callback) {\n      if (deps === undefined || typeof deps === 'function') {\n        if (!n.self) undetected('accept()');\n        n.selfCallbacks.push(deps ?? (() => {}));\n        return;\n      }\n      const single = typeof deps === 'string';\n      const ids = (single ? [deps] : deps).map((dep) => idOf(dep, url));\n      for (const dep of ids) if (!n.accepted.has(dep)) undetected(`accept('${dep}')`);\n      n.depCallbacks.push({ ids, single, callback: callback ?? (() => {}) });\n    },\n\n    // Runs before this version is replaced. Undo side effects here (timers,\n    // listeners, DOM) and stash anything the next version needs in `data`.\n    dispose(callback) {\n      n.disposers.push(callback);\n    },\n\n    // Vite re-runs the importers instead. Here that needs a full reload.\n    invalidate(message) {\n      fullReload('invalidate', id, `${id} invalidated${message ? `: ${message}` : ''}`);\n    },\n\n    // Events: vite:beforeUpdate, vite:afterUpdate, vite:beforeFullReload, vite:error.\n    on(event, callback) {\n      if (!listeners.has(event)) listeners.set(event, new Map());\n      listeners.get(event).set(callback, id);\n    },\n    off(event, callback) {\n      listeners.get(event)?.delete(callback);\n    },\n\n    // Accepted for compatibility with Vite; they do nothing here.\n    prune() {},\n    decline() {},\n    send() {},\n  };\n}\n\n// Walks up from a changed module to the modules that accept the change.\n// Every module visited will be re-run. Returns true if the change reaches a\n// module nothing accepts, which means only a full reload can apply it.\nfunction propagate(n, boundaries, invalidated) {\n  invalidated.add(n);\n  if (n.self) {\n    boundaries.push({ boundary: n, accepted: n });\n    return false;\n  }\n  if (!n.importers.size) return true;\n  for (const importerId of n.importers) {\n    const importer = node(importerId);\n    if (importer.accepted.has(n.id)) {\n      boundaries.push({ boundary: importer, accepted: n });\n    } else if (!invalidated.has(importer) && propagate(importer, boundaries, invalidated)) {\n      return true;\n    }\n  }\n  return false;\n}\n\nlet stamp = 0;\n\nasync function applyChanges(changes) {\n  const roots = new Set();\n  for (const change of changes) {\n    let isModule = false;\n    for (const n of nodes.values()) {\n      if (n.id === change.id || (change.deleted && n.id.startsWith(`${change.id}/`))) {\n        roots.add(n);\n        isModule = true;\n      }\n    }\n    // The file's accept() calls may have changed along with the rest of it.\n    if (change.info && nodes.has(change.id)) {\n      const n = node(change.id);\n      n.self = change.info.self;\n      n.accepted = new Set(change.info.accepted);\n    }\n    if (!isModule && typeof document !== 'undefined') applyAssetChange(change);\n  }\n  if (!roots.size) return;\n\n  const boundaries = [];\n  const invalidated = new Set();\n  for (const root of roots) {\n    if (propagate(root, boundaries, invalidated)) {\n      return fullReload('module', root.id, `nothing accepts changes to ${root.id}`);\n    }\n  }\n\n  // The old versions' callbacks handle the update; collect them before the new\n  // versions run and register their own.\n  const updates = boundaries.map(({ boundary, accepted }) => ({\n    boundary,\n    accepted,\n    callbacks: boundary === accepted\n      ? boundary.selfCallbacks.map((callback) => ({ single: true, ids: [accepted.id], callback }))\n      : boundary.depCallbacks.filter(({ ids }) => ids.includes(accepted.id)),\n  }));\n  const summary = updates.map(({ boundary, accepted }) => ({\n    type: 'js-update', path: boundary.id, acceptedPath: accepted.id,\n  }));\n  emit('vite:beforeUpdate', { type: 'update', updates: summary });\n\n  for (const n of invalidated) {\n    n.data = {};\n    for (const dispose of n.disposers) {\n      try {\n        await dispose(n.data);\n      } catch (error) {\n        reportError(error, n.id);\n      }\n    }\n    n.disposers = [];\n  }\n\n  // Importing without a version asks the service worker for the current one;\n  // the ?t= only makes the URL new so the browser asks at all.\n  const t = `${Date.now()}-${stamp++}`;\n  const imported = new Map();\n  for (const { accepted, callbacks } of updates) {\n    try {\n      if (!imported.has(accepted.id)) {\n        imported.set(accepted.id, await import(`${hrefOf(accepted.id)}?t=${t}`));\n      }\n      const module = imported.get(accepted.id);\n      for (const { single, ids, callback } of callbacks) {\n        await callback(single ? module : ids.map((id) => (id === accepted.id ? module : undefined)));\n      }\n      console.log(`[hmr] hot updated: ${accepted.id}`);\n    } catch (error) {\n      reportError(error, accepted.id);\n    }\n  }\n  emit('vite:afterUpdate', { type: 'update', updates: summary });\n}\n\n// Files that are not modules of this page: stylesheets are swapped in place,\n// a change to the current document reloads it, anything else is left to the app.\nfunction applyAssetChange(change) {\n  for (const link of document.querySelectorAll('link[rel~=\"stylesheet\"][href]')) {\n    const url = new URL(link.href);\n    if (url.origin === location.origin && idOf(url) === change.id) {\n      url.searchParams.set('t', Date.now());\n      link.href = url.href;\n      console.log(`[hmr] stylesheet updated: ${change.id}`);\n    }\n  }\n  const page = idOf(location.href);\n  const isPage = change.id === page || change.id === `${page.replace(/\\/$/, '')}/index.html`;\n  const containsPage = change.deleted && page.startsWith(`${change.id}/`);\n  if (isPage || containsPage) fullReload('html', change.id, `${change.id} changed`);\n}\n\n// Changes arriving close together (an agent writing several files) are applied\n// as one update, and updates never overlap.\nlet pending = [];\nlet timer = null;\nlet queue = Promise.resolve();\n\nchannel.onmessage = ({ data }) => {\n  if (data?.type !== 'change') return;\n  // For app code that wants to react to any file changing (saves, levels, ...).\n  if (typeof dispatchEvent === 'function') {\n    for (const change of data.changes) {\n      dispatchEvent(new CustomEvent('fs-change', { detail: { path: change.id, deleted: change.deleted } }));\n    }\n  }\n  pending.push(...data.changes);\n  clearTimeout(timer);\n  timer = setTimeout(() => {\n    const changes = pending;\n    pending = [];\n    queue = queue.then(() => applyChanges(changes)).catch((error) => console.error('[hmr]', error));\n  }, 20);\n};\n";
 
   // src/sw.js
+  Error.isError ??= (value) => value instanceof Error;
   var scopeUrl = self.registration.scope;
   var scopePath = new URL(scopeUrl).pathname.replace(/\/$/, "");
   function scopedPath(request2) {
@@ -27353,29 +27354,48 @@
   var isJs = (path) => /\.m?js$/.test(path);
   var idOf = (path) => scopePath + path;
   var hrefOf = (path) => idOf(path).split("/").map(encodeURIComponent).join("/");
-  var mtimes = /* @__PURE__ */ new Map();
+  var DISK_TTL = 2e3;
+  var stats = /* @__PURE__ */ new Map();
   var analyses = /* @__PURE__ */ new Map();
   var versions = /* @__PURE__ */ new Map();
   function forgetVersions() {
-    mtimes.clear();
+    stats.clear();
     analyses.clear();
     versions.clear();
   }
-  async function readMtime(path) {
+  async function readStat(path) {
     try {
       const parts = path.split("/").filter(Boolean);
       const name = parts.pop();
       let dir = await navigator.storage.getDirectory();
       for (const part of parts) dir = await dir.getDirectoryHandle(part);
-      return (await (await dir.getFileHandle(name)).getFile()).lastModified;
+      return { mtime: (await (await dir.getFileHandle(name)).getFile()).lastModified, layer: "fs" };
+    } catch {
+    }
+    try {
+      const response = await fetch(hrefOf(path), { method: "HEAD", cache: "no-cache" });
+      if (!response.ok) return null;
+      return { mtime: Date.parse(response.headers.get("last-modified") ?? "") || 1, layer: "disk" };
     } catch {
       return null;
     }
   }
-  function mtimeOf(path) {
-    if (!mtimes.has(path)) mtimes.set(path, readMtime(path));
-    return mtimes.get(path);
+  function statOf(path) {
+    const hit = stats.get(path);
+    if (hit && (hit.settled === "fs" || Date.now() - hit.at < DISK_TTL)) return hit.value;
+    const entry = { at: Date.now(), settled: null };
+    entry.value = readStat(path).then(async (stat6) => {
+      entry.settled = stat6?.layer ?? "missing";
+      const before = await hit?.value;
+      if (hit && (before?.mtime !== stat6?.mtime || before?.layer !== stat6?.layer)) {
+        versions.clear();
+      }
+      return stat6;
+    });
+    stats.set(path, entry);
+    return entry.value;
   }
+  var mtimeOf = async (path) => (await statOf(path))?.mtime ?? null;
   function resolveImport(specifier, fromPath) {
     if (!/^\.{0,2}\//.test(specifier)) return null;
     const url = new URL(specifier, new URL(hrefOf(fromPath), self.location.origin));
@@ -27399,14 +27419,18 @@
     return { self: true };
   }
   var lastAccepts = /* @__PURE__ */ new Map();
-  function analyse(path) {
-    if (!analyses.has(path)) analyses.set(path, readAnalysis(path));
-    return analyses.get(path);
+  async function analyse(path) {
+    const stat6 = await statOf(path);
+    if (!stat6) return null;
+    const hit = analyses.get(path);
+    if (hit && hit.mtime === stat6.mtime && hit.layer === stat6.layer) return hit.value;
+    const value = readAnalysis(path, stat6.layer);
+    analyses.set(path, { ...stat6, value });
+    return value;
   }
-  async function readAnalysis(path) {
+  async function readAnalysis(path, layer) {
     const analysis = { source: null, imports: [], deps: [], self: false, accepted: [], hasDefault: false, error: null };
-    if (await mtimeOf(path) === null) return null;
-    analysis.source = await compat_exports.promises.readFile(path, "utf8");
+    analysis.source = layer === "fs" ? await compat_exports.promises.readFile(path, "utf8") : await (await fetch(hrefOf(path), { cache: "no-cache" })).text();
     try {
       const [imports, exports] = parse3(analysis.source);
       analysis.hasDefault = exports.some((entry) => entry.name === "default");
@@ -27481,7 +27505,7 @@
   }
   async function announce(path, deleted) {
     const change = { id: idOf(path), deleted };
-    if (!deleted && isJs(path)) {
+    if (isJs(path)) {
       const analysis = await analyse(path);
       if (analysis) change.info = { self: analysis.self, accepted: analysis.accepted.map(idOf) };
     }
@@ -27491,17 +27515,26 @@
     const data = await compat_exports.promises.readFile(path);
     res.send(data, { type: src_default.getType(path) ?? "application/octet-stream" });
   }
+  function isStale(error3, depth = 0) {
+    if (!error3 || depth > 4) return false;
+    if (error3.name === "NotFoundError" || /could not be found/i.test(String(error3.message))) return true;
+    return [error3.error, error3.suppressed, error3.cause].some((inner) => isStale(inner, depth + 1));
+  }
   function route(handler) {
     return async (req, res) => {
-      try {
-        await mount2();
-        await handler(req, res, fsPath(req));
-      } catch (error3) {
-        if (error3?.code === "ENOENT") {
-          res.text("Not Found", { status: 404 });
-        } else {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await mount2();
+          return await handler(req, res, fsPath(req));
+        } catch (error3) {
+          if (error3?.code === "ENOENT") return res.text("Not Found", { status: 404 });
+          if (isStale(error3) && attempt === 0) {
+            mounted = void 0;
+            forgetVersions();
+            continue;
+          }
           console.error(error3);
-          res.text(String(error3?.message ?? error3), { status: 500 });
+          return res.text(String(error3?.message ?? error3), { status: 500 });
         }
       }
     };
@@ -27518,6 +27551,9 @@
     }
     if (isDirectory2) file = join(path, "index.html");
     if (!await exists3(file)) {
+      if (!isDirectory2 && isJs(file) && isModuleRequest(req) && await statOf(file)) {
+        return sendModule(req, res, file);
+      }
       const response = await fetch(req.url, { cache: "no-cache" }).catch(() => null);
       if (response?.ok) return res.respond(response);
       if (!isDirectory2) return response ? res.respond(response) : res.text("Not Found", { status: 404 });

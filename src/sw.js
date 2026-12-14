@@ -1,11 +1,11 @@
 // Source for the service worker. `npm run build` bundles this into /sw.js.
 //
-// The site is served from a file system in the browser (ZenFS on top of the
-// Origin Private File System). The real web server holds only the bootstrap:
-// a blank index.html, app.js, and this script. Nothing is copied from it into
-// the file system; a request for a file the file system doesn't have is passed
-// on to the web server instead, which is how the bootstrap shows through in a
-// browser that has no site yet.
+// The site is served from two layers. On top is a file system in the browser
+// (ZenFS on the Origin Private File System), which holds whatever has been
+// written. Underneath is the real web server, i.e. the files on disk, which this
+// worker only reads. A request for a file the file system lacks is answered
+// from disk; nothing is ever copied from disk into the file system. So the disk
+// is the starting point, an edit overrides it, and deleting the edit reveals it.
 import { Wayne } from '@jcubic/wayne';
 import { configureSingle, fs } from '@zenfs/core';
 import { resolve, dirname, join } from '@zenfs/core/path';
@@ -13,6 +13,9 @@ import { WebAccess } from '@zenfs/dom';
 import mime from 'mime';
 import { parse as parseModule } from 'es-module-lexer/js';
 import hmrClientSource from './hmr-client.js' with { type: 'text' };
+
+// ZenFS uses Error.isError, which older browsers lack.
+Error.isError ??= (value) => value instanceof Error;
 
 const scopeUrl = self.registration.scope; // ends with "/"
 const scopePath = new URL(scopeUrl).pathname.replace(/\/$/, '');
@@ -108,33 +111,61 @@ const isJs = (path) => /\.m?js$/.test(path);
 const idOf = (path) => scopePath + path;
 const hrefOf = (path) => idOf(path).split('/').map(encodeURIComponent).join('/');
 
-// Caches, all dropped on any write. Modification times are read straight from
-// OPFS so they are identical before and after a restart of the service worker.
-const mtimes = new Map();
-const analyses = new Map();
+// Files come from two layers. The browser's file system is on top and holds
+// whatever has been written. Underneath is the web server (the disk), read-only
+// from here: a file the file system lacks is read from there. So an edit
+// overrides the disk copy, and deleting the edit reveals the disk copy again.
+//
+// Modification times for the top layer are read straight from OPFS, so they are
+// identical before and after a restart of the service worker. Those entries stay
+// cached until the next write. The disk can change without this worker hearing
+// of it, so anything read from it is looked up again after DISK_TTL.
+const DISK_TTL = 2000;
+const stats = new Map(); // path -> { value: Promise<{ mtime, layer } | null>, at, settled }
+const analyses = new Map(); // path -> { mtime, layer, value: Promise<analysis> }
 const versions = new Map();
 function forgetVersions() {
-  mtimes.clear();
+  stats.clear();
   analyses.clear();
   versions.clear();
 }
 
-async function readMtime(path) {
+async function readStat(path) {
   try {
     const parts = path.split('/').filter(Boolean);
     const name = parts.pop();
     let dir = await navigator.storage.getDirectory();
     for (const part of parts) dir = await dir.getDirectoryHandle(part);
-    return (await (await dir.getFileHandle(name)).getFile()).lastModified;
+    return { mtime: (await (await dir.getFileHandle(name)).getFile()).lastModified, layer: 'fs' };
   } catch {
-    return null; // missing, or a directory
+    // Not in the file system (or a directory there): try the disk.
+  }
+  try {
+    const response = await fetch(hrefOf(path), { method: 'HEAD', cache: 'no-cache' });
+    if (!response.ok) return null;
+    return { mtime: Date.parse(response.headers.get('last-modified') ?? '') || 1, layer: 'disk' };
+  } catch {
+    return null;
   }
 }
 
-function mtimeOf(path) {
-  if (!mtimes.has(path)) mtimes.set(path, readMtime(path));
-  return mtimes.get(path);
+function statOf(path) {
+  const hit = stats.get(path);
+  if (hit && (hit.settled === 'fs' || Date.now() - hit.at < DISK_TTL)) return hit.value;
+  const entry = { at: Date.now(), settled: null };
+  entry.value = readStat(path).then(async (stat) => {
+    entry.settled = stat?.layer ?? 'missing';
+    const before = await hit?.value;
+    if (hit && (before?.mtime !== stat?.mtime || before?.layer !== stat?.layer)) {
+      versions.clear(); // a disk file changed, appeared or went away
+    }
+    return stat;
+  });
+  stats.set(path, entry);
+  return entry.value;
 }
+
+const mtimeOf = async (path) => (await statOf(path))?.mtime ?? null;
 
 // The file a relative import refers to, or null if it is not one of ours
 // (a bare specifier, another origin, outside the scope).
@@ -169,16 +200,22 @@ function readAccept(source, position) {
 // turn a typo in a hot module into a full page reload.
 const lastAccepts = new Map();
 
-// What a module imports and accepts. Cached per file until the next write.
-function analyse(path) {
-  if (!analyses.has(path)) analyses.set(path, readAnalysis(path));
-  return analyses.get(path);
+// What a module imports and accepts. Cached for as long as the file is unchanged.
+async function analyse(path) {
+  const stat = await statOf(path);
+  if (!stat) return null;
+  const hit = analyses.get(path);
+  if (hit && hit.mtime === stat.mtime && hit.layer === stat.layer) return hit.value;
+  const value = readAnalysis(path, stat.layer);
+  analyses.set(path, { ...stat, value });
+  return value;
 }
 
-async function readAnalysis(path) {
+async function readAnalysis(path, layer) {
   const analysis = { source: null, imports: [], deps: [], self: false, accepted: [], hasDefault: false, error: null };
-  if ((await mtimeOf(path)) === null) return null;
-  analysis.source = await fs.promises.readFile(path, 'utf8');
+  analysis.source = layer === 'fs'
+    ? await fs.promises.readFile(path, 'utf8')
+    : await (await fetch(hrefOf(path), { cache: 'no-cache' })).text();
   try {
     const [imports, exports] = parseModule(analysis.source);
     analysis.hasDefault = exports.some((entry) => entry.name === 'default');
@@ -277,7 +314,8 @@ async function sendModule(req, res, path) {
 // Tells every open page that a file changed.
 async function announce(path, deleted) {
   const change = { id: idOf(path), deleted };
-  if (!deleted && isJs(path)) {
+  if (isJs(path)) {
+    // After a delete this is the disk copy, if there is one.
     const analysis = await analyse(path);
     if (analysis) change.info = { self: analysis.self, accepted: analysis.accepted.map(idOf) };
   }
@@ -303,18 +341,34 @@ async function sendFile(res, path) {
   res.send(data, { type: mime.getType(path) ?? 'application/octet-stream' });
 }
 
+// True for OPFS's "not found", including when ZenFS reports it wrapped inside
+// another error (a SuppressedError from cleanup, or a cause).
+function isStale(error, depth = 0) {
+  if (!error || depth > 4) return false;
+  if (error.name === 'NotFoundError' || /could not be found/i.test(String(error.message))) return true;
+  return [error.error, error.suppressed, error.cause].some((inner) => isStale(inner, depth + 1));
+}
+
 // Wraps a handler so the file system is mounted first and errors become responses.
 function route(handler) {
   return async (req, res) => {
-    try {
-      await mount();
-      await handler(req, res, fsPath(req));
-    } catch (error) {
-      if (error?.code === 'ENOENT') {
-        res.text('Not Found', { status: 404 });
-      } else {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await mount();
+        return await handler(req, res, fsPath(req));
+      } catch (error) {
+        if (error?.code === 'ENOENT') return res.text('Not Found', { status: 404 });
+
+        // OPFS says a file ZenFS believed in is gone: something changed the
+        // file system behind this worker's back (DevTools, another script).
+        // ZenFS's picture of it is stale, so build it again and retry once.
+        if (isStale(error) && attempt === 0) {
+          mounted = undefined;
+          forgetVersions();
+          continue;
+        }
         console.error(error);
-        res.text(String(error?.message ?? error), { status: 500 });
+        return res.text(String(error?.message ?? error), { status: 500 });
       }
     }
   };
@@ -336,7 +390,11 @@ app.get('*', route(async (req, res, path) => {
   if (isDirectory) file = join(path, 'index.html');
 
   if (!(await exists(file))) {
-    // Not in the file system: ask the web server, which has the bootstrap files.
+    // Not in the file system, so it comes from the disk layer. A module gets the
+    // same preparation for hot replacement as one from the file system.
+    if (!isDirectory && isJs(file) && isModuleRequest(req) && (await statOf(file))) {
+      return sendModule(req, res, file);
+    }
     // Revalidated on every use, so an edit to the bootstrap is never masked by the HTTP cache.
     const response = await fetch(req.url, { cache: 'no-cache' }).catch(() => null);
     if (response?.ok) return res.respond(response);

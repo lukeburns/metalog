@@ -3,19 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game</title>
-<!-- Bootstrap page. The site itself lives in the browser's file system and is
-     served by the service worker; this page only gets the service worker running. -->
-<script type="module">
-  import { ready } from './app.js';
-  await ready;
-
-  // Still on this page with the service worker in control means the file system
-  // has no page for this address yet. Load it as soon as something is written.
-  const { scope } = await navigator.serviceWorker.ready;
-  new BroadcastChannel(`hmr:${scope}`).onmessage = () => location.reload();
-</script>
+<title>Hot Reload</title>
+<link rel="stylesheet" href="demo.css">
+<script type="module" src="main.js"></script>
 </head>
 <body>
+<main>
+  <section class="live">
+    <canvas id="stage" aria-label="Bouncing balls. Click to add one."></canvas>
+    <p class="meta" id="meta" data-morph-ignore>Starting…</p>
+  </section>
+
+  <section class="editor" id="editor" data-morph-ignore>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-file="sim.js" aria-selected="true">sim.js</button>
+      <button type="button" role="tab" data-file="index.html" aria-selected="false">index.html</button>
+      <button type="button" id="reset" title="Discard your edits and go back to the files on disk">Reset</button>
+    </div>
+    <textarea id="source" aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <p class="status" id="status" role="status">Loading…</p>
+  </section>
+</main>
 </body>
 </html>
