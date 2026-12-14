@@ -37,3 +37,8 @@ document.getElementById('save').onclick = () => {
     fetch(box.dataset.file, { method: 'PUT', body: box.value, keepalive: true });
   }
 };
+
+// Revert: move back to the start of the history, which is the files as served
+// before any edit. The edits stay in the history.
+document.getElementById('revert').onclick = () =>
+  fetch('/@log/head', { method: 'POST', body: JSON.stringify({ id: null }) });
