@@ -9688,7 +9688,7 @@ var defaultRelayUrls = [
 var hooks = globalThis.process?.getBuiltinModule?.("node:async_hooks");
 if (hooks && Object.isExtensible(Promise.prototype)) {
   const fallback = /* @__PURE__ */ new WeakMap();
-  for (const symbol of Object.getOwnPropertySymbols(new hooks.AsyncResource("ocap-proxy"))) {
+  for (const symbol of Object.getOwnPropertySymbols(new hooks.AsyncResource("ocapnweb"))) {
     if (/^(trigger_)?async_id_symbol$/.test(symbol.description) && !Object.hasOwn(Promise.prototype, symbol)) {
       Object.defineProperty(Promise.prototype, symbol, {
         configurable: true,
@@ -10399,8 +10399,8 @@ var bestEffortStringify = (payload, spaces = void 0) => {
           return val;
         }
         arraySort(names);
-        const entries10 = arrayMap(names, (name) => [name, val[name]]);
-        return fromEntries2(entries10);
+        const entries11 = arrayMap(names, (name) => [name, val[name]]);
+        return fromEntries2(entries11);
       }
       case "function": {
         return `[Function ${val.name || "<anon>"}]`;
@@ -31208,15 +31208,15 @@ var trystero = (room) => async (handlers, logger) => {
 // src/peer.js
 var text = new TextEncoder();
 var later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-var routes = /* @__PURE__ */ new WeakMap();
+var entries10 = /* @__PURE__ */ new WeakMap();
 var lossy = (other) => new Proxy({}, {
-  get: (_, name) => typeof name === "string" && name !== "then" ? (...args) => void routes.get(other)?.send(name, args) : void 0
+  get: (_, name) => typeof name === "string" && name !== "then" ? (...args) => void entries10.get(other)?.send(name, args) : void 0
 });
 async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
   const room = joinRoom({ appId, ...config }, name);
   const found = /* @__PURE__ */ new Map();
-  const arriveListeners = /* @__PURE__ */ new Set();
-  const leaveListeners = /* @__PURE__ */ new Set();
+  const connectionListeners = /* @__PURE__ */ new Set();
+  const disconnectionListeners = /* @__PURE__ */ new Set();
   const early = [];
   let admit = (arrival) => early.push(arrival);
   room.onPeerJoin((arrival) => admit(arrival));
@@ -31252,23 +31252,27 @@ async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
       console.warn("[peer] no lossy channel", error);
     }
   };
-  const routeFor = (id) => ({
-    send(method, args) {
-      const channel = channels.get(id);
-      if (channel?.readyState === "open") channel.send(JSON.stringify({ name: method, args }));
-      else if (!channel || channel.readyState === "connecting") wire.send({ name: method, args }, { target: id }).catch(() => {
-      });
-    }
-  });
-  const depart = (entry) => {
+  const sendLossy = (id, method, args) => {
+    const channel = channels.get(id);
+    if (channel?.readyState === "open") channel.send(JSON.stringify({ name: method, args }));
+    else if (!channel || channel.readyState === "connecting") wire.send({ name: method, args }, { target: id }).catch(() => {
+    });
+  };
+  const drop = (entry) => {
     const { other } = entry;
     if (!other) return;
     entry.other = null;
-    for (const listener of leaveListeners) listener(other);
+    for (const listener of disconnectionListeners) listener(other);
   };
   admit = ({ peerId: id }) => {
     if (found.has(id)) return;
-    const entry = { other: null, queue: Promise.resolve() };
+    const entry = {
+      other: null,
+      // the reference to their offer, once they have one
+      gone: false,
+      queue: Promise.resolve(),
+      send: (method, args) => sendLossy(id, method, args)
+    };
     found.set(id, entry);
     openChannel(id);
     const hello = peer.ref(formatUri(locationOf(id), text.encode("hello")));
@@ -31280,16 +31284,16 @@ async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
             next = await hello.offer();
             break;
           } catch (error) {
-            if (attempt === 4 || found.get(id) !== entry) throw error;
+            if (attempt === 4 || entry.gone) throw error;
             await later(600);
           }
         }
-        if (found.get(id) !== entry) return;
-        depart(entry);
+        if (entry.gone || next === entry.other) return;
+        drop(entry);
         if (!next) return;
         entry.other = next;
-        routes.set(next, routeFor(id));
-        for (const listener of arriveListeners) listener(next);
+        entries10.set(next, entry);
+        for (const listener of connectionListeners) listener(next);
       }).catch((error) => console.warn("[peer] could not reach someone", error));
       return entry.queue;
     };
@@ -31303,8 +31307,10 @@ async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
     found.delete(id);
     channels.get(id)?.close();
     channels.delete(id);
-    depart(entry);
+    entry.gone = true;
+    drop(entry);
   });
+  const connected = () => [...found.values()].map((entry) => entry.other).filter(Boolean);
   return {
     offer(object) {
       offered = object;
@@ -31313,18 +31319,22 @@ async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
         Promise.resolve(changed()).catch(() => watchers.delete(changed));
       }
     },
-    others: () => [...found.values()].map((entry) => entry.other).filter(Boolean),
-    onArrive(listener) {
-      arriveListeners.add(listener);
-      for (const entry of found.values()) if (entry.other) listener(entry.other);
-      return () => arriveListeners.delete(listener);
-    },
-    onLeave(listener) {
-      leaveListeners.add(listener);
-      return () => leaveListeners.delete(listener);
+    others: connected,
+    on(event, listener) {
+      if (event === "disconnection") {
+        disconnectionListeners.add(listener);
+        return () => disconnectionListeners.delete(listener);
+      }
+      if (event !== "connection") throw Error(`No such event: ${event}`);
+      connectionListeners.add(listener);
+      for (const other of connected()) listener(other);
+      return () => connectionListeners.delete(listener);
     },
     async leave() {
-      for (const entry of [...found.values()]) depart(entry);
+      for (const entry of [...found.values()]) {
+        entry.gone = true;
+        drop(entry);
+      }
       found.clear();
       peer.close();
       await room.leave();
@@ -31423,28 +31433,32 @@ async function pullLog(remoteLog) {
   return { added, rejected };
 }
 function followLogs(here, { logOf = (other) => other.log(), onPull } = {}) {
-  const timers = /* @__PURE__ */ new Map();
-  here.onLeave((other) => {
-    clearInterval(timers.get(other));
-    timers.delete(other);
+  const following = /* @__PURE__ */ new Map();
+  here.on("disconnection", (other) => {
+    clearInterval(following.get(other)?.timer);
+    following.delete(other);
   });
-  return here.onArrive(async (other) => {
+  return here.on("connection", async (other) => {
+    const state = {};
+    following.set(other, state);
+    const connected = () => following.get(other) === state;
     try {
       const remoteLog = await logOf(other);
       let running = Promise.resolve();
       const pull = () => {
         running = running.then(async () => {
+          if (!connected()) return;
           const result = await pullLog(remoteLog);
           const [author, head] = await Promise.all([remoteLog.author(), remoteLog.head()]);
           onPull?.({ other, author, head, ...result });
-        }).catch((error) => console.warn("[peer] log pull failed", error));
+        }).catch((error) => connected() && console.warn("[peer] log pull failed", error));
         return running;
       };
       await remoteLog.watch(() => void pull());
       await pull();
-      if (here.others().includes(other)) timers.set(other, setInterval(pull, 15e3));
+      if (connected()) state.timer = setInterval(pull, 15e3);
     } catch (error) {
-      console.warn("[peer] could not follow a log", error);
+      if (connected()) console.warn("[peer] could not follow a log", error);
     }
   });
 }

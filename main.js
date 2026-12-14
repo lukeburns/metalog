@@ -343,13 +343,13 @@ async function startRoom() {
     const meeting = await net.meet(name);
     here = meeting;
     publishOffer();
-    meeting.onArrive((other) => {
+    meeting.on('connection', (other) => {
       if (here !== meeting) return;
       others.push(other);
-      if (!peers.has(other)) peers.set(other, {});
+      peers.set(other, {});
       renderPeers();
     });
-    meeting.onLeave((other) => {
+    meeting.on('disconnection', (other) => {
       if (here !== meeting) return;
       if (others.includes(other)) others.splice(others.indexOf(other), 1);
       peers.delete(other);
