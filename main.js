@@ -341,6 +341,9 @@ async function startRoom() {
     followLogs(joined, {
       onPull: ({ peerId, author, head, added, rejected }) => {
         if (session !== joined) return;
+        const known = peers.get(peerId);
+        const same = known?.author === author && known?.head === head && !added.length && !rejected.length;
+        if (same) return; // the periodic check found nothing new
         peers.set(peerId, { author, head });
         renderPeers();
         renderHistory();
@@ -447,8 +450,17 @@ async function renderHistory() {
   const graph = document.createElement('li');
   graph.className = 'graph';
   graph.append(svg);
+  const scrolled = [list.scrollTop, list.scrollLeft];
   list.replaceChildren(graph, ...rows);
-  list.querySelector('button.head')?.scrollIntoView({ block: 'nearest' });
+  [list.scrollTop, list.scrollLeft] = scrolled;
+  // Bring the head into view only when it has moved, and only by scrolling
+  // this list: redrawing for other reasons must not take the view away.
+  if (renderHistory.head !== head) {
+    renderHistory.head = head;
+    const row = placed.findIndex((place) => place.id === head) * ROW;
+    if (row < list.scrollTop) list.scrollTop = row;
+    else if (row + ROW > list.scrollTop + list.clientHeight) list.scrollTop = row + ROW - list.clientHeight;
+  }
 }
 
 // Resolves once the service worker controls the page; until then app.js is
