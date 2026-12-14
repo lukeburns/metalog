@@ -24,9 +24,9 @@
 // with its methods.
 
 import { joinRoom } from 'trystero';
-import { ref, sendOnly } from '../../ocapnweb/src/index.js';
-import { makePeer } from '../../ocapnweb/src/peer.js';
-import { formatUri } from '../../ocapnweb/src/uri.js';
+import { ref, sendOnly } from 'ocap-proxy';
+import { makePeer } from 'ocap-proxy/peer';
+import { formatUri } from 'ocap-proxy/uri';
 import { trystero, locationOf } from './netlayer-trystero.js';
 
 export { ref, sendOnly };

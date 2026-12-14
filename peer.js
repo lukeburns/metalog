@@ -20161,7 +20161,10 @@ var encodePromise = (p) => {
 };
 var encode = (x, path) => {
   if (!isObject2(x)) return x;
-  if (targets.has(x)) return targets.get(x)();
+  if (targets.has(x)) {
+    const target = targets.get(x)();
+    return isPromise2(target) ? encodePromise(target) : target;
+  }
   if (typeof x === "function") return exportCapability(x);
   if (isPromise2(x)) return encodePromise(x);
   const proto = Object.getPrototypeOf(x);
