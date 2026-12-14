@@ -13,6 +13,7 @@ import { WebAccess } from '@zenfs/dom';
 import mime from 'mime';
 import { parse as parseModule } from 'es-module-lexer/js';
 import hmrClientSource from './hmr-client.js' with { type: 'text' };
+import * as log from './log.js';
 
 // ZenFS uses Error.isError, which older browsers lack.
 Error.isError ??= (value) => value instanceof Error;
@@ -311,15 +312,65 @@ async function sendModule(req, res, path) {
   res.send(preamble + code, { type });
 }
 
-// Tells every open page that a file changed.
-async function announce(path, deleted) {
-  const change = { id: idOf(path), deleted };
-  if (isJs(path)) {
-    // After a delete this is the disk copy, if there is one.
-    const analysis = await analyse(path);
-    if (analysis) change.info = { self: analysis.self, accepted: analysis.accepted.map(idOf) };
-  }
-  hmrChannel.postMessage({ type: 'change', changes: [change] });
+// Tells every open page which files changed: a list of { path, deleted }.
+async function announce(changed) {
+  if (!changed.length) return;
+  const changes = await Promise.all(changed.map(async ({ path, deleted }) => {
+    const change = { id: idOf(path), deleted };
+    if (isJs(path)) {
+      // After a delete this is the disk copy, if there is one.
+      const analysis = await analyse(path);
+      if (analysis) change.info = { self: analysis.self, accepted: analysis.accepted.map(idOf) };
+    }
+    return change;
+  }));
+  hmrChannel.postMessage({ type: 'change', changes });
+}
+
+// ---------------------------------------------------------------------------
+// The event log (src/log.js) and the file system.
+//
+// Every write and delete is first appended to the log as a signed event under
+// the current head, then applied to the file system. The file system is
+// therefore always the reading at the head, and moving the head (checkout)
+// rewrites just the files that differ, which hot-reloads the open pages.
+// ---------------------------------------------------------------------------
+
+const LOG = '/@log'; // GET: the head and all events. Add ?verify to check signatures.
+const LOG_HEAD = '/@log/head'; // POST { id }: move the head. id null is the disk alone.
+
+// Changes are applied one at a time: each event names the head as its parent.
+let lastChange = Promise.resolve();
+function exclusive(task) {
+  const run = lastChange.then(task, task);
+  lastChange = run.catch(() => {});
+  return run;
+}
+
+const noteOf = (req) => {
+  const note = req.headers.get('x-note');
+  return note ? decodeURIComponent(note) : undefined;
+};
+
+function checkout(target) {
+  return exclusive(async () => {
+    const from = await log.reading(await log.getHead());
+    const to = await log.reading(target);
+    const changed = [];
+    for (const path of new Set([...from.keys(), ...to.keys()])) {
+      if (from.get(path) === to.get(path)) continue;
+      if (to.has(path)) {
+        await writeFile(path, await log.blob(to.get(path)));
+        changed.push({ path, deleted: false });
+      } else {
+        await fs.promises.rm(path).catch(() => {});
+        changed.push({ path, deleted: true });
+      }
+    }
+    forgetVersions();
+    await log.setHead(target);
+    return changed;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -332,6 +383,11 @@ async function announce(path, deleted) {
 //                    requested as a module is prepared for hot replacement (see above).
 //   PUT    /<path>   write the request body to the file, creating parent directories
 //   DELETE /<path>   remove the file or directory (recursively)
+//   GET    /@log     the event log: { head, author, events }
+//   POST   /@log/head   move the head: { id }
+//
+// PUT and DELETE append to the event log; an X-Note header (URI-encoded) is
+// kept on the event as words about the change.
 //
 // Other methods, and requests outside the scope, go to the network.
 // ---------------------------------------------------------------------------
@@ -378,6 +434,9 @@ const app = new Wayne({ filter: (request) => scopedPath(request) !== null });
 
 app.get('*', route(async (req, res, path) => {
   if (path === HMR_CLIENT) return res.send(hmrClientSource, { type: 'text/javascript' });
+  if (path === LOG) {
+    return res.json(await log.describe({ checked: new URL(req.url).searchParams.has('verify') }));
+  }
 
   // A directory is served by its index.html.
   let file = path;
@@ -413,16 +472,41 @@ app.get('*', route(async (req, res, path) => {
 }));
 
 app.put('*', route(async (req, res, path) => {
-  if (path === '/') return res.text('Cannot write to the root directory', { status: 400 });
-  await writeFile(path, new Uint8Array(await req.arrayBuffer()));
-  await announce(path, false);
-  res.text('Created', { status: 201 });
+  if (path === '/' || path.startsWith('/@')) return res.text('Cannot write there', { status: 400 });
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  const note = noteOf(req);
+  const event = await exclusive(async () => {
+    const appended = await log.append({ op: 'write', path, bytes, note });
+    await writeFile(path, bytes);
+    return appended;
+  });
+  await announce([{ path, deleted: false }]);
+  res.json({ id: event.id }, { status: 201 });
 }));
 
 app.delete('*', route(async (req, res, path) => {
-  if (path === '/') return res.text('Cannot delete the root directory', { status: 400 });
-  await fs.promises.rm(path, { recursive: true });
-  forgetVersions();
-  await announce(path, true);
+  if (path === '/' || path.startsWith('/@')) return res.text('Cannot delete that', { status: 400 });
+  const note = noteOf(req);
+  const removed = await exclusive(async () => {
+    // One delete event for each file the log has at or under this path.
+    const files = await log.reading(await log.getHead());
+    const paths = [...files.keys()].filter((file) => file === path || file.startsWith(`${path}/`));
+    for (const file of paths) await log.append({ op: 'delete', path: file, note });
+    // Also clears anything there that the log doesn't know about.
+    await fs.promises.rm(path, { recursive: true }).catch((error) => {
+      if (!paths.length) throw error;
+    });
+    forgetVersions();
+    return paths;
+  });
+  await announce(removed.length ? removed.map((file) => ({ path: file, deleted: true })) : [{ path, deleted: true }]);
   res.send(null, { status: 204 });
+}));
+
+app.post('*', route(async (req, res, path) => {
+  if (path !== LOG_HEAD) return res.fetch(req); // not ours: on to the web server
+  const { id } = await req.json();
+  const changed = await checkout(id ?? null);
+  await announce(changed);
+  res.json({ head: id ?? null, changed: changed.map((change) => change.path) });
 }));

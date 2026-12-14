@@ -69,13 +69,13 @@
         this._eventsCount = 0;
       }
       EventEmitter3.prototype.eventNames = function eventNames() {
-        var names = [], events, name;
+        var names = [], events2, name;
         if (this._eventsCount === 0) return names;
-        for (name in events = this._events) {
-          if (has.call(events, name)) names.push(prefix ? name.slice(1) : name);
+        for (name in events2 = this._events) {
+          if (has.call(events2, name)) names.push(prefix ? name.slice(1) : name);
         }
         if (Object.getOwnPropertySymbols) {
-          return names.concat(Object.getOwnPropertySymbols(events));
+          return names.concat(Object.getOwnPropertySymbols(events2));
         }
         return names;
       };
@@ -164,12 +164,12 @@
             clearEvent(this, evt);
           }
         } else {
-          for (var i2 = 0, events = [], length = listeners.length; i2 < length; i2++) {
+          for (var i2 = 0, events2 = [], length = listeners.length; i2 < length; i2++) {
             if (listeners[i2].fn !== fn || once2 && !listeners[i2].once || context && listeners[i2].context !== context) {
-              events.push(listeners[i2]);
+              events2.push(listeners[i2]);
             }
           }
-          if (events.length) this._events[evt] = events.length === 1 ? events[0] : events;
+          if (events2.length) this._events[evt] = events2.length === 1 ? events2[0] : events2;
           else clearEvent(this, evt);
         }
         return this;
@@ -941,7 +941,7 @@
             byteOffset /= 2;
           }
         }
-        function read2(buf, i3) {
+        function read3(buf, i3) {
           if (indexSize === 1) {
             return buf[i3];
           } else {
@@ -952,7 +952,7 @@
         if (dir) {
           let foundIndex = -1;
           for (i2 = byteOffset; i2 < arrLength; i2++) {
-            if (read2(arr, i2) === read2(val, foundIndex === -1 ? 0 : i2 - foundIndex)) {
+            if (read3(arr, i2) === read3(val, foundIndex === -1 ? 0 : i2 - foundIndex)) {
               if (foundIndex === -1) foundIndex = i2;
               if (i2 - foundIndex + 1 === valLength) return foundIndex * indexSize;
             } else {
@@ -965,7 +965,7 @@
           for (i2 = byteOffset; i2 >= 0; i2--) {
             let found = true;
             for (let j = 0; j < valLength; j++) {
-              if (read2(arr, i2 + j) !== read2(val, j)) {
+              if (read3(arr, i2 + j) !== read3(val, j)) {
                 found = false;
                 break;
               }
@@ -1019,7 +1019,7 @@
       function ucs2Write(buf, string, offset, length) {
         return blitBuffer(utf16leToBytes(string, buf.length - offset), buf, offset, length);
       }
-      Buffer13.prototype.write = function write2(string, offset, length, encoding) {
+      Buffer13.prototype.write = function write3(string, offset, length, encoding) {
         if (offset === void 0) {
           encoding = "utf8";
           length = this.length;
@@ -2010,8 +2010,8 @@
     respond(response) {
       this._resolve(response);
     }
-    blob(blob, init2 = {}) {
-      this._resolve(new Response(blob, init2));
+    blob(blob2, init2 = {}) {
+      this._resolve(new Response(blob2, init2));
     }
     send(data, { type = "text/plain", ...init2 } = {}) {
       if (![void 0, null].includes(data)) {
@@ -3361,8 +3361,8 @@
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     bytes[6] = bytes[6] & 15 | 64;
     bytes[8] = bytes[8] & 63 | 128;
-    const hex2 = [...bytes].map((b2) => b2.toString(16).padStart(2, "0")).join("");
-    return `${hex2.slice(0, 8)}-${hex2.slice(8, 12)}-${hex2.slice(12, 16)}-${hex2.slice(16, 20)}-${hex2.slice(20)}`;
+    const hex3 = [...bytes].map((b2) => b2.toString(16).padStart(2, "0")).join("");
+    return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-${hex3.slice(12, 16)}-${hex3.slice(16, 20)}-${hex3.slice(20)}`;
   });
   Uint8Array.prototype.toBase64 ??= (warn("Using a polyfill of Uint8Array.prototype.toBase64"), function toBase64(options) {
     let base64 = btoa(String.fromCharCode(...this));
@@ -3389,10 +3389,10 @@
   Uint8Array.prototype.toHex ??= (warn("Using a polyfill of Uint8Array.prototype.toHex"), function toHex() {
     return Array.from(this).map((b2) => b2.toString(16).padStart(2, "0")).join("");
   });
-  Uint8Array.fromHex ??= (warn("Using a polyfill of Uint8Array.fromHex"), function fromHex(hex2) {
-    const bytes = new Uint8Array(hex2.length / 2);
-    for (let i2 = 0; i2 < hex2.length; i2 += 2) {
-      bytes[i2 / 2] = parseInt(hex2.slice(i2, i2 + 2), 16);
+  Uint8Array.fromHex ??= (warn("Using a polyfill of Uint8Array.fromHex"), function fromHex(hex3) {
+    const bytes = new Uint8Array(hex3.length / 2);
+    for (let i2 = 0; i2 < hex3.length; i2 += 2) {
+      bytes[i2 / 2] = parseInt(hex3.slice(i2, i2 + 2), 16);
     }
     return bytes;
   });
@@ -4344,13 +4344,13 @@
     var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
     var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
     var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
-    var _, done = false;
+    var _, done2 = false;
     for (var i2 = decorators.length - 1; i2 >= 0; i2--) {
       var context = {};
       for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
       for (var p in contextIn.access) context.access[p] = contextIn.access[p];
       context.addInitializer = function(f2) {
-        if (done) throw new TypeError("Cannot add initializers after decoration has completed");
+        if (done2) throw new TypeError("Cannot add initializers after decoration has completed");
         extraInitializers.push(accept(f2 || null));
       };
       var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
@@ -4366,7 +4366,7 @@
       }
     }
     if (target) Object.defineProperty(target, contextIn.name, descriptor);
-    done = true;
+    done2 = true;
   };
   var _strictIndexes = false;
   function StructArray(type, __length) {
@@ -6028,13 +6028,13 @@
     var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
     var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
     var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
-    var _, done = false;
+    var _, done2 = false;
     for (var i2 = decorators.length - 1; i2 >= 0; i2--) {
       var context = {};
       for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
       for (var p in contextIn.access) context.access[p] = contextIn.access[p];
       context.addInitializer = function(f2) {
-        if (done) throw new TypeError("Cannot add initializers after decoration has completed");
+        if (done2) throw new TypeError("Cannot add initializers after decoration has completed");
         extraInitializers.push(accept(f2 || null));
       };
       var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
@@ -6050,7 +6050,7 @@
       }
     }
     if (target) Object.defineProperty(target, contextIn.name, descriptor);
-    done = true;
+    done2 = true;
   };
   var RwLock = class {
     /** Release promises for every currently held or queued acquisition */
@@ -7577,13 +7577,13 @@
     var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
     var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
     var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
-    var _, done = false;
+    var _, done2 = false;
     for (var i2 = decorators.length - 1; i2 >= 0; i2--) {
       var context = {};
       for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
       for (var p in contextIn.access) context.access[p] = contextIn.access[p];
       context.addInitializer = function(f2) {
-        if (done) throw new TypeError("Cannot add initializers after decoration has completed");
+        if (done2) throw new TypeError("Cannot add initializers after decoration has completed");
         extraInitializers.push(accept(f2 || null));
       };
       var result = (0, decorators[i2])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
@@ -7599,7 +7599,7 @@
       }
     }
     if (target) Object.defineProperty(target, contextIn.name, descriptor);
-    done = true;
+    done2 = true;
   };
   var __addDisposableResource3 = function(env, value, async) {
     if (value !== null && value !== void 0) {
@@ -11545,27 +11545,27 @@
       return 10;
     }
     [Symbol.asyncIterator]() {
-      let done = false;
+      let done2 = false;
       return {
         next: async () => {
-          if (done) return { done, value: void 0 };
+          if (done2) return { done: done2, value: void 0 };
           const { resolve: resolve4, promise } = Promise.withResolvers();
           this.once("line", (line) => resolve4({ value: line, done: false }));
           this.once("close", () => {
-            done = true;
-            resolve4({ value: void 0, done });
+            done2 = true;
+            resolve4({ value: void 0, done: done2 });
           });
           return promise;
         },
         return: async (value) => {
-          if (done) return { done, value };
-          done = true;
+          if (done2) return { done: done2, value };
+          done2 = true;
           this.close();
-          return { done, value };
+          return { done: done2, value };
         },
         throw: async (error3) => {
-          if (!done) {
-            done = true;
+          if (!done2) {
+            done2 = true;
             this.close();
           }
           throw error3;
@@ -11574,8 +11574,8 @@
           return this;
         },
         [Symbol.asyncDispose]: async () => {
-          if (done) return;
-          done = true;
+          if (done2) return;
+          done2 = true;
           this.close();
         }
       };
@@ -12205,19 +12205,19 @@
     if (!closed) {
       throw new ERR_INVALID_ARG_TYPE("stream", ["ReadableStream", "WritableStream", "Stream"], stream);
     }
-    let done = once(callback);
+    let done2 = once(callback);
     let aborted = false;
     if (options.signal) {
       const abort = () => {
         aborted = true;
-        done.call(stream, new AbortError(void 0, { cause: options.signal.reason }));
+        done2.call(stream, new AbortError(void 0, { cause: options.signal.reason }));
       };
       if (options.signal.aborted) {
         nextTick(abort);
       } else {
         const disposable = addAbortListener(options.signal, abort);
-        const original = done;
-        done = once((err2) => {
+        const original = done2;
+        done2 = once((err2) => {
           disposable[Symbol.dispose]();
           original.call(stream, err2);
         });
@@ -12225,7 +12225,7 @@
     }
     const settle = (err2) => {
       if (!aborted)
-        nextTick(() => done.call(stream, err2));
+        nextTick(() => done2.call(stream, err2));
     };
     closed.promise.then(settle, settle);
     return nop;
@@ -12507,12 +12507,12 @@
       return this._maxListeners ?? _EventEmitter.defaultMaxListeners;
     }
     emit(type, ...args) {
-      const events = this._events;
+      const events2 = this._events;
       let doError = type === "error";
       if (doError) {
-        if (events[errorMonitor] !== void 0)
+        if (events2[errorMonitor] !== void 0)
           this.emit(errorMonitor, ...args);
-        doError = events.error === void 0;
+        doError = events2.error === void 0;
       }
       if (doError) {
         const er = args[0];
@@ -12522,7 +12522,7 @@
         err2.context = er;
         throw err2;
       }
-      const handler = events[type];
+      const handler = events2[type];
       if (handler === void 0)
         return false;
       if (typeof handler === "function") {
@@ -12560,15 +12560,15 @@
     }
     #add(type, listener, prepend) {
       checkListener(listener);
-      const events = this._events;
-      if (events.newListener !== void 0)
+      const events2 = this._events;
+      if (events2.newListener !== void 0)
         this.emit("newListener", type, listener.listener ?? listener);
-      const existing = events[type];
+      const existing = events2[type];
       if (existing === void 0) {
-        events[type] = listener;
+        events2[type] = listener;
         ++this._eventsCount;
       } else if (typeof existing === "function") {
-        events[type] = prepend ? [listener, existing] : [existing, listener];
+        events2[type] = prepend ? [listener, existing] : [existing, listener];
       } else if (prepend) {
         existing.unshift(listener);
       } else {
@@ -12607,16 +12607,16 @@
     }
     removeListener(type, listener) {
       checkListener(listener);
-      const events = this._events;
-      const list3 = events[type];
+      const events2 = this._events;
+      const list3 = events2[type];
       if (list3 === void 0)
         return this;
       if (list3 === listener || list3.listener === listener) {
         if (--this._eventsCount === 0)
           this._events = /* @__PURE__ */ Object.create(null);
         else
-          delete events[type];
-        if (events.removeListener !== void 0)
+          delete events2[type];
+        if (events2.removeListener !== void 0)
           this.emit("removeListener", type, list3.listener ?? listener);
         return this;
       }
@@ -12635,8 +12635,8 @@
         return this;
       list3.splice(position, 1);
       if (list3.length === 1)
-        events[type] = list3[0];
-      if (events.removeListener !== void 0)
+        events2[type] = list3[0];
+      if (events2.removeListener !== void 0)
         this.emit("removeListener", type, original ?? listener);
       return this;
     }
@@ -12644,21 +12644,21 @@
       return this.removeListener(type, listener);
     }
     removeAllListeners(type) {
-      const events = this._events;
-      if (events.removeListener === void 0) {
+      const events2 = this._events;
+      if (events2.removeListener === void 0) {
         if (type === void 0) {
           this._events = /* @__PURE__ */ Object.create(null);
           this._eventsCount = 0;
-        } else if (events[type] !== void 0) {
+        } else if (events2[type] !== void 0) {
           if (--this._eventsCount === 0)
             this._events = /* @__PURE__ */ Object.create(null);
           else
-            delete events[type];
+            delete events2[type];
         }
         return this;
       }
       if (type === void 0) {
-        for (const key of Reflect.ownKeys(events)) {
+        for (const key of Reflect.ownKeys(events2)) {
           if (key === "removeListener")
             continue;
           this.removeAllListeners(key);
@@ -12668,7 +12668,7 @@
         this._eventsCount = 0;
         return this;
       }
-      const listeners = events[type];
+      const listeners = events2[type];
       if (typeof listeners === "function")
         this.removeListener(type, listeners);
       else if (listeners !== void 0)
@@ -12736,12 +12736,12 @@
     }
     const readable = new Readable2({ objectMode: true, highWaterMark: 1, ...opts });
     const originalDestroy = readable._destroy;
-    let reading = false;
+    let reading2 = false;
     let isAsyncValues = false;
     readable._read = function() {
-      if (reading)
+      if (reading2)
         return;
-      reading = true;
+      reading2 = true;
       if (isAsync)
         void nextAsync();
       else if (isAsyncValues)
@@ -12749,8 +12749,8 @@
       else
         for (; ; ) {
           try {
-            const { value, done } = iterator.next();
-            if (done) {
+            const { value, done: done2 } = iterator.next();
+            if (done2) {
               readable.push(null);
               return;
             }
@@ -12759,12 +12759,12 @@
               return;
             }
             if (value === null) {
-              reading = false;
+              reading2 = false;
               throw new ERR_STREAM_NULL_VALUES();
             }
             if (readable.push(value))
               continue;
-            reading = false;
+            reading2 = false;
           } catch (err2) {
             readable.destroy(err2);
           }
@@ -12783,9 +12783,9 @@
     };
     async function close2(error3) {
       if (error3 != null && typeof iterator.throw === "function") {
-        const { value, done } = await iterator.throw(error3);
+        const { value, done: done2 } = await iterator.throw(error3);
         await value;
-        if (done)
+        if (done2)
           return;
       }
       if (typeof iterator.return === "function") {
@@ -12798,14 +12798,14 @@
       try {
         const res = await value;
         if (res === null) {
-          reading = false;
+          reading2 = false;
           throw new ERR_STREAM_NULL_VALUES();
         }
         if (readable.push(res)) {
           await nextSyncWithAsyncValues();
           return;
         }
-        reading = false;
+        reading2 = false;
       } catch (err2) {
         readable.destroy(err2);
       }
@@ -12813,19 +12813,19 @@
     async function nextSyncWithAsyncValues() {
       for (; ; ) {
         try {
-          const { value, done } = iterator.next();
-          if (done) {
+          const { value, done: done2 } = iterator.next();
+          if (done2) {
             readable.push(null);
             return;
           }
           const res = value && typeof value.then === "function" ? await value : value;
           if (res === null) {
-            reading = false;
+            reading2 = false;
             throw new ERR_STREAM_NULL_VALUES();
           }
           if (readable.push(res))
             continue;
-          reading = false;
+          reading2 = false;
         } catch (err2) {
           readable.destroy(err2);
         }
@@ -12835,18 +12835,18 @@
     async function nextAsync() {
       for (; ; ) {
         try {
-          const { value, done } = await iterator.next();
-          if (done) {
+          const { value, done: done2 } = await iterator.next();
+          if (done2) {
             readable.push(null);
             return;
           }
           if (value === null) {
-            reading = false;
+            reading2 = false;
             throw new ERR_STREAM_NULL_VALUES();
           }
           if (readable.push(value))
             continue;
-          reading = false;
+          reading2 = false;
         } catch (err2) {
           readable.destroy(err2);
         }
@@ -13064,14 +13064,14 @@
       const signalOpt = { signal };
       let next = null;
       let resume2 = null;
-      let done = false;
+      let done2 = false;
       let count = 0;
       function afterItemProcessed() {
         count -= 1;
         maybeResume();
       }
       function onCatch() {
-        done = true;
+        done2 = true;
         afterItemProcessed();
       }
       function releaseResume() {
@@ -13079,13 +13079,13 @@
         resume2 = null;
       }
       function maybeResume() {
-        if (resume2 && !done && count < concurrency && queue.length < highWaterMark)
+        if (resume2 && !done2 && count < concurrency && queue.length < highWaterMark)
           releaseResume();
       }
       async function pump() {
         try {
           for await (let val of stream) {
-            if (done)
+            if (done2)
               return;
             if (signal.aborted)
               throw new AbortError();
@@ -13103,7 +13103,7 @@
             queue.push(promise);
             next?.resolve();
             next = null;
-            if (!done && (queue.length >= highWaterMark || count >= concurrency)) {
+            if (!done2 && (queue.length >= highWaterMark || count >= concurrency)) {
               resume2 = Promise.withResolvers();
               await resume2.promise;
             }
@@ -13114,7 +13114,7 @@
           val.then(afterItemProcessed, onCatch);
           queue.push(val);
         } finally {
-          done = true;
+          done2 = true;
           next?.resolve();
           next = null;
         }
@@ -13137,7 +13137,7 @@
           await next.promise;
         }
       } finally {
-        done = true;
+        done2 = true;
         releaseResume();
         destroyer(stream, null);
       }
@@ -14134,11 +14134,11 @@
           }, (error3) => destroyer(readable, error3));
         },
         destroy(error3, callback) {
-          const done = () => callback(error3);
+          const done2 = () => callback(error3);
           if (closed)
-            done();
+            done2();
           else
-            reader.cancel(error3 ?? void 0).then(done, done);
+            reader.cancel(error3 ?? void 0).then(done2, done2);
         }
       });
       reader.closed.then(() => closed = true, (error3) => {
@@ -15266,11 +15266,11 @@
           writer.close().then(() => callback(), callback);
         },
         destroy(error3, callback) {
-          const done = () => callback(error3);
+          const done2 = () => callback(error3);
           if (closed)
-            done();
+            done2();
           else
-            writer.abort(error3 ?? void 0).then(done, done);
+            writer.abort(error3 ?? void 0).then(done2, done2);
         }
       });
       writer.closed.then(() => closed = true, (error3) => {
@@ -15684,14 +15684,14 @@
     writableWebStream({ start }) {
       const { operations, fd } = this;
       let position = start;
-      const write2 = (chunk) => callOperation(
+      const write3 = (chunk) => callOperation(
         (callback) => operations.write ? operations.write(fd, chunk, 0, chunk.byteLength, position ?? null, callback) : operations.writev(fd, [chunk], position ?? null, callback)
       );
       return new WritableStream({
         async write(chunk) {
           let retries = 0;
           for (let data = chunk; data.byteLength; ) {
-            const bytesWritten = await write2(data).catch((error3) => {
+            const bytesWritten = await write3(data).catch((error3) => {
               if (error3?.code != "EAGAIN") throw error3;
               return 0;
             });
@@ -15758,8 +15758,8 @@
       try {
         await this.ready;
         if (!this.reader) return;
-        const { done, value } = await this.reader.read();
-        if (done) {
+        const { done: done2, value } = await this.reader.read();
+        if (done2) {
           this.push(null);
           return;
         }
@@ -16162,8 +16162,8 @@
       return new ReadableStream({
         type: "bytes",
         async pull(controller) {
-          const { done, value } = await reader.read();
-          if (!done) return controller.enqueue(value);
+          const { done: done2, value } = await reader.read();
+          if (!done2) return controller.enqueue(value);
           await handle.close();
           controller.close();
         },
@@ -16380,7 +16380,7 @@
       const handle = this;
       let position = typeof start == "number" ? start : null;
       let written = 0;
-      let done = false;
+      let done2 = false;
       let failed = false;
       let queue = Promise.resolve();
       function enqueue(task, signal) {
@@ -16394,8 +16394,8 @@
         return operation;
       }
       async function finish2() {
-        if (done) return;
-        done = true;
+        if (done2) return;
+        done2 = true;
         if (autoClose) await handle.close();
       }
       const toBuffer = (chunk) => typeof chunk == "string" ? import_buffer8.Buffer.from(chunk, "utf8") : new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
@@ -16411,7 +16411,7 @@
       }
       return {
         get canWrite() {
-          if (done || handle.vfs.isClosed) return null;
+          if (done2 || handle.vfs.isClosed) return null;
           return typeof limit != "number" || written < limit;
         },
         async write(chunk, opts) {
@@ -16698,7 +16698,7 @@
     }
     const queue = [];
     const waiting = [];
-    let done = false;
+    let done2 = false;
     watcher.on("change", (eventType, filename2) => {
       const event = { eventType, filename: filename2 };
       const next = waiting.shift();
@@ -16712,10 +16712,10 @@
       queue.push(Object.assign(new Error(`fs.watch() queued more than ${maxQueue} events`), { code: "ERR_FS_WATCH_QUEUE_OVERFLOW" }));
     });
     function cleanup() {
-      done = true;
+      done2 = true;
       watcher.close();
       opts.signal?.removeEventListener("abort", cleanup);
-      for (const { resolve: resolve4 } of waiting) resolve4({ value: void 0, done });
+      for (const { resolve: resolve4 } of waiting) resolve4({ value: void 0, done: done2 });
       waiting.length = 0;
       return Promise.resolve({ value: void 0, done: true });
     }
@@ -16729,7 +16729,7 @@
           throw item;
         }
         if (item) return { value: item, done: false };
-        if (done) return { value: void 0, done };
+        if (done2) return { value: void 0, done: done2 };
         const next = Promise.withResolvers();
         waiting.push(next);
         return next.promise;
@@ -18403,8 +18403,8 @@
     mkdtemp.call(this, prefix, typeof options != "function" ? options : null).then((result) => callback(null, result), callback);
   }
   function mkstemp2(prefix, options, callback = nop2) {
-    const done = typeof options == "function" ? options : callback;
-    mkstemp.call(this, prefix, typeof options == "function" ? void 0 : options).then(({ path, handle }) => done(null, { path, fd: handle.fd }), done);
+    const done2 = typeof options == "function" ? options : callback;
+    mkstemp.call(this, prefix, typeof options == "function" ? void 0 : options).then(({ path, handle }) => done2(null, { path, fd: handle.fd }), done2);
   }
   function copyFile2(src, dest, flags, callback = nop2) {
     callback = typeof flags === "function" ? flags : callback;
@@ -18531,7 +18531,7 @@
         maxWrite,
         periodicFlush,
         sync,
-        append = true,
+        append: append2 = true,
         mkdir: mkdir5,
         retryEAGAIN,
         fsync: fsync2,
@@ -18555,7 +18555,7 @@
       this.#periodicFlush = periodicFlush || 0;
       this.#sync = sync || false;
       this.#fsync = fsync2 || false;
-      this.#append = append || false;
+      this.#append = append2 || false;
       this.#mode = mode;
       this.#retryEAGAIN = retryEAGAIN || (() => true);
       this.#mkdir = mkdir5 || false;
@@ -18918,7 +18918,7 @@
       this.#destroyed = true;
       this.#bufs = [];
       this.#lens = [];
-      const done = (err2) => {
+      const done2 = (err2) => {
         if (err2) {
           this.emit("error", err2);
           return;
@@ -18927,8 +18927,8 @@
         this.emit("close");
       };
       const closeWrapped = () => {
-        if (this.#fd !== 1 && this.#fd !== 2) this.#fs.close(this.#fd, done);
-        else done(null);
+        if (this.#fd !== 1 && this.#fd !== 2) this.#fs.close(this.#fd, done2);
+        else done2(null);
       };
       try {
         this.#fs.fsync(this.#fd, closeWrapped);
@@ -27306,6 +27306,134 @@
   // src/hmr-client.js
   var hmr_client_default = "// Hot module replacement runtime. Runs in the page; the service worker serves it at\n// <scope>/@hmr/client.js and injects an import of it into every module it serves.\n//\n// It implements the `import.meta.hot` API from Vite (https://vite.dev/guide/api-hmr):\n// accept, dispose, data, invalidate, on/off. Differences from Vite are noted inline.\n//\n// Module ids are URL paths with the query removed and decoded: \"/enemy.js\".\n\nconst scope = new URL('..', import.meta.url); // the service worker scope\n\n// This page is running under the service worker, so the bootstrap's reload (see\n// app.js) worked. Clear its marker so the next hard reload can recover the same way.\ntry {\n  sessionStorage.removeItem('sw-bootstrap-reloaded-at');\n} catch {\n  // no sessionStorage here (a worker, or storage blocked)\n}\nconst channel = new BroadcastChannel(`hmr:${scope.href}`);\n\nconst idOf = (url, base) => decodeURIComponent(new URL(url, base).pathname);\nconst hrefOf = (id) => encodeURI(id).replace(/[?#]/g, encodeURIComponent);\n\n// The module graph of this page, built as modules load.\n//   deps / importers  static imports only; a module loaded with import() is a root\n//   self / accepted   what the service worker found by reading the source for\n//                     import.meta.hot.accept(...) calls\nconst nodes = new Map();\nfunction node(id) {\n  let n = nodes.get(id);\n  if (!n) {\n    n = {\n      id, deps: new Set(), importers: new Set(), self: false, accepted: new Set(),\n      selfCallbacks: [], depCallbacks: [], disposers: [], data: {},\n    };\n    nodes.set(id, n);\n  }\n  return n;\n}\n\n// Listeners added with hot.on(), remembered per module so that they are dropped\n// when the module is replaced.\nconst listeners = new Map(); // event -> Map(callback -> owner id)\nfunction emit(event, payload) {\n  for (const callback of [...(listeners.get(event)?.keys() ?? [])]) {\n    try {\n      callback(payload);\n    } catch (error) {\n      console.error(error);\n    }\n  }\n}\n\nfunction reportError(error, id) {\n  console.error(`[hmr] ${id}:`, error);\n  emit('vite:error', { err: error, path: id });\n}\n\n// Every full reload is announced first with a cancellable `hmr-reload` event on\n// the window. A page that can apply the change itself (say, by morphing new HTML\n// into the document) calls event.preventDefault() and the reload is skipped.\n//   detail.kind    'html' (this page's document changed), 'module' (a change no\n//                  module accepts) or 'invalidate' (a module asked for it)\n//   detail.path    the file that changed\n//   detail.reason  the same, as a sentence\nfunction fullReload(kind, path, reason) {\n  if (typeof dispatchEvent === 'function') {\n    const event = new CustomEvent('hmr-reload', { cancelable: true, detail: { kind, path, reason } });\n    if (!dispatchEvent(event)) {\n      console.log(`[hmr] full reload cancelled by the page: ${reason}`);\n      return;\n    }\n  }\n  console.log(`[hmr] full reload: ${reason}`);\n  emit('vite:beforeFullReload', { type: 'full-reload' });\n  if (typeof location !== 'undefined' && location.reload) location.reload();\n}\n\n// Called by the line the service worker adds to the top of every module.\nexport function createHotContext(url, info) {\n  const id = idOf(url);\n  const n = node(id);\n\n  // A new version of the module is starting: replace what the previous one registered.\n  for (const dep of n.deps) node(dep).importers.delete(id);\n  n.deps = new Set(info.deps);\n  for (const dep of n.deps) node(dep).importers.add(id);\n  n.self = info.self;\n  n.accepted = new Set(info.accepted);\n  n.selfCallbacks = [];\n  n.depCallbacks = [];\n  n.disposers = [];\n  for (const callbacks of listeners.values()) {\n    for (const [callback, owner] of callbacks) if (owner === id) callbacks.delete(callback);\n  }\n\n  const undetected = (what) => console.warn(\n    `[hmr] ${id}: ${what} was not found by reading the source, so it will be ignored. ` +\n    'Write the call out literally: import.meta.hot.accept(...) with string literal paths.'\n  );\n\n  return {\n    // Survives from dispose() of the old version to the new version.\n    get data() {\n      return n.data;\n    },\n\n    // accept()                 this module can replace itself\n    // accept(callback)         same; the old version's callback gets the new module\n    // accept('./dep.js', cb)   this module handles a new version of a dependency\n    // accept(['./a.js'], cb)   same for several; cb gets an array\n    accept(deps, callback) {\n      if (deps === undefined || typeof deps === 'function') {\n        if (!n.self) undetected('accept()');\n        n.selfCallbacks.push(deps ?? (() => {}));\n        return;\n      }\n      const single = typeof deps === 'string';\n      const ids = (single ? [deps] : deps).map((dep) => idOf(dep, url));\n      for (const dep of ids) if (!n.accepted.has(dep)) undetected(`accept('${dep}')`);\n      n.depCallbacks.push({ ids, single, callback: callback ?? (() => {}) });\n    },\n\n    // Runs before this version is replaced. Undo side effects here (timers,\n    // listeners, DOM) and stash anything the next version needs in `data`.\n    dispose(callback) {\n      n.disposers.push(callback);\n    },\n\n    // Vite re-runs the importers instead. Here that needs a full reload.\n    invalidate(message) {\n      fullReload('invalidate', id, `${id} invalidated${message ? `: ${message}` : ''}`);\n    },\n\n    // Events: vite:beforeUpdate, vite:afterUpdate, vite:beforeFullReload, vite:error.\n    on(event, callback) {\n      if (!listeners.has(event)) listeners.set(event, new Map());\n      listeners.get(event).set(callback, id);\n    },\n    off(event, callback) {\n      listeners.get(event)?.delete(callback);\n    },\n\n    // Accepted for compatibility with Vite; they do nothing here.\n    prune() {},\n    decline() {},\n    send() {},\n  };\n}\n\n// Walks up from a changed module to the modules that accept the change.\n// Every module visited will be re-run. Returns true if the change reaches a\n// module nothing accepts, which means only a full reload can apply it.\nfunction propagate(n, boundaries, invalidated) {\n  invalidated.add(n);\n  if (n.self) {\n    boundaries.push({ boundary: n, accepted: n });\n    return false;\n  }\n  if (!n.importers.size) return true;\n  for (const importerId of n.importers) {\n    const importer = node(importerId);\n    if (importer.accepted.has(n.id)) {\n      boundaries.push({ boundary: importer, accepted: n });\n    } else if (!invalidated.has(importer) && propagate(importer, boundaries, invalidated)) {\n      return true;\n    }\n  }\n  return false;\n}\n\nlet stamp = 0;\n\nasync function applyChanges(changes) {\n  const roots = new Set();\n  for (const change of changes) {\n    let isModule = false;\n    for (const n of nodes.values()) {\n      if (n.id === change.id || (change.deleted && n.id.startsWith(`${change.id}/`))) {\n        roots.add(n);\n        isModule = true;\n      }\n    }\n    // The file's accept() calls may have changed along with the rest of it.\n    if (change.info && nodes.has(change.id)) {\n      const n = node(change.id);\n      n.self = change.info.self;\n      n.accepted = new Set(change.info.accepted);\n    }\n    if (!isModule && typeof document !== 'undefined') applyAssetChange(change);\n  }\n  if (!roots.size) return;\n\n  const boundaries = [];\n  const invalidated = new Set();\n  for (const root of roots) {\n    if (propagate(root, boundaries, invalidated)) {\n      return fullReload('module', root.id, `nothing accepts changes to ${root.id}`);\n    }\n  }\n\n  // The old versions' callbacks handle the update; collect them before the new\n  // versions run and register their own.\n  const updates = boundaries.map(({ boundary, accepted }) => ({\n    boundary,\n    accepted,\n    callbacks: boundary === accepted\n      ? boundary.selfCallbacks.map((callback) => ({ single: true, ids: [accepted.id], callback }))\n      : boundary.depCallbacks.filter(({ ids }) => ids.includes(accepted.id)),\n  }));\n  const summary = updates.map(({ boundary, accepted }) => ({\n    type: 'js-update', path: boundary.id, acceptedPath: accepted.id,\n  }));\n  emit('vite:beforeUpdate', { type: 'update', updates: summary });\n\n  for (const n of invalidated) {\n    n.data = {};\n    for (const dispose of n.disposers) {\n      try {\n        await dispose(n.data);\n      } catch (error) {\n        reportError(error, n.id);\n      }\n    }\n    n.disposers = [];\n  }\n\n  // Importing without a version asks the service worker for the current one;\n  // the ?t= only makes the URL new so the browser asks at all.\n  const t = `${Date.now()}-${stamp++}`;\n  const imported = new Map();\n  for (const { accepted, callbacks } of updates) {\n    try {\n      if (!imported.has(accepted.id)) {\n        imported.set(accepted.id, await import(`${hrefOf(accepted.id)}?t=${t}`));\n      }\n      const module = imported.get(accepted.id);\n      for (const { single, ids, callback } of callbacks) {\n        await callback(single ? module : ids.map((id) => (id === accepted.id ? module : undefined)));\n      }\n      console.log(`[hmr] hot updated: ${accepted.id}`);\n    } catch (error) {\n      reportError(error, accepted.id);\n    }\n  }\n  emit('vite:afterUpdate', { type: 'update', updates: summary });\n}\n\n// Files that are not modules of this page: stylesheets are swapped in place,\n// a change to the current document reloads it, anything else is left to the app.\nfunction applyAssetChange(change) {\n  for (const link of document.querySelectorAll('link[rel~=\"stylesheet\"][href]')) {\n    const url = new URL(link.href);\n    if (url.origin === location.origin && idOf(url) === change.id) {\n      url.searchParams.set('t', Date.now());\n      link.href = url.href;\n      console.log(`[hmr] stylesheet updated: ${change.id}`);\n    }\n  }\n  const page = idOf(location.href);\n  const isPage = change.id === page || change.id === `${page.replace(/\\/$/, '')}/index.html`;\n  const containsPage = change.deleted && page.startsWith(`${change.id}/`);\n  if (isPage || containsPage) fullReload('html', change.id, `${change.id} changed`);\n}\n\n// Changes arriving close together (an agent writing several files) are applied\n// as one update, and updates never overlap.\nlet pending = [];\nlet timer = null;\nlet queue = Promise.resolve();\n\nchannel.onmessage = ({ data }) => {\n  if (data?.type !== 'change') return;\n  // For app code that wants to react to any file changing (saves, levels, ...).\n  if (typeof dispatchEvent === 'function') {\n    for (const change of data.changes) {\n      dispatchEvent(new CustomEvent('fs-change', { detail: { path: change.id, deleted: change.deleted } }));\n    }\n  }\n  pending.push(...data.changes);\n  clearTimeout(timer);\n  timer = setTimeout(() => {\n    const changes = pending;\n    pending = [];\n    queue = queue.then(() => applyChanges(changes)).catch((error) => console.error('[hmr]', error));\n  }, 20);\n};\n";
 
+  // src/log.js
+  var DB_NAME = "event-log";
+  var opening;
+  function db() {
+    opening ??= new Promise((resolve4, reject) => {
+      const request2 = indexedDB.open(DB_NAME, 1);
+      request2.onupgradeneeded = () => {
+        request2.result.createObjectStore("events", { keyPath: "id" });
+        request2.result.createObjectStore("blobs");
+        request2.result.createObjectStore("meta");
+      };
+      request2.onsuccess = () => resolve4(request2.result);
+      request2.onerror = () => reject(request2.error);
+    });
+    return opening;
+  }
+  var done = (request2) => new Promise((resolve4, reject) => {
+    request2.onsuccess = () => resolve4(request2.result);
+    request2.onerror = () => reject(request2.error);
+  });
+  var read2 = async (store) => (await db()).transaction(store).objectStore(store);
+  var write2 = async (store) => (await db()).transaction(store, "readwrite").objectStore(store);
+  var hex2 = (bytes) => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  var unhex = (text) => Uint8Array.from(text.match(/../g) ?? [], (pair) => parseInt(pair, 16));
+  var sha256 = async (bytes) => hex2(await crypto.subtle.digest("SHA-256", bytes));
+  var ALGORITHMS = {
+    ed25519: { key: { name: "Ed25519" }, sign: { name: "Ed25519" } },
+    // For browsers whose WebCrypto has no Ed25519 yet.
+    p256: { key: { name: "ECDSA", namedCurve: "P-256" }, sign: { name: "ECDSA", hash: "SHA-256" } }
+  };
+  var identifying;
+  function identity() {
+    identifying ??= (async () => {
+      const stored = await done((await read2("meta")).get("identity"));
+      if (stored) return stored;
+      for (const [name, algorithm] of Object.entries(ALGORITHMS)) {
+        try {
+          const pair = await crypto.subtle.generateKey(algorithm.key, false, ["sign", "verify"]);
+          const publicKey = hex2(await crypto.subtle.exportKey("raw", pair.publicKey));
+          const made = { author: `${name}:${publicKey}`, privateKey: pair.privateKey };
+          await done((await write2("meta")).put(made, "identity"));
+          return made;
+        } catch (error3) {
+          if (name === "p256") throw error3;
+        }
+      }
+    })();
+    return identifying;
+  }
+  var canonical = (event) => JSON.stringify([
+    event.parent,
+    event.author,
+    event.time,
+    event.op,
+    event.path,
+    event.content ?? null,
+    event.note ?? null
+  ]);
+  async function verify(event) {
+    try {
+      if (event.id !== await sha256(new TextEncoder().encode(canonical(event)))) return false;
+      const [name, publicKey] = event.author.split(":");
+      const algorithm = ALGORITHMS[name];
+      const key = await crypto.subtle.importKey("raw", unhex(publicKey), algorithm.key, true, ["verify"]);
+      return await crypto.subtle.verify(algorithm.sign, key, unhex(event.sig), unhex(event.id));
+    } catch {
+      return false;
+    }
+  }
+  var missing = (id) => Object.assign(Error(`No such event: ${id}`), { code: "ENOENT" });
+  var loading;
+  function events() {
+    loading ??= (async () => {
+      const map2 = /* @__PURE__ */ new Map();
+      for (const event of await done((await read2("events")).getAll())) map2.set(event.id, event);
+      return map2;
+    })();
+    return loading;
+  }
+  async function getHead() {
+    return await done((await read2("meta")).get("head")) ?? null;
+  }
+  async function setHead(id) {
+    if (id !== null && !(await events()).has(id)) throw missing(id);
+    await done((await write2("meta")).put(id, "head"));
+  }
+  async function blob(hash) {
+    return done((await read2("blobs")).get(hash));
+  }
+  async function append({ op, path, bytes, note }) {
+    const { author, privateKey } = await identity();
+    const event = { parent: await getHead(), author, time: Date.now(), op, path };
+    if (op === "write") {
+      event.content = await sha256(bytes);
+      await done((await write2("blobs")).put(bytes, event.content));
+    }
+    if (note) event.note = note;
+    event.id = await sha256(new TextEncoder().encode(canonical(event)));
+    const algorithm = ALGORITHMS[author.split(":")[0]];
+    event.sig = hex2(await crypto.subtle.sign(algorithm.sign, privateKey, unhex(event.id)));
+    await done((await write2("events")).put(event));
+    (await events()).set(event.id, event);
+    await setHead(event.id);
+    return event;
+  }
+  async function pathTo(id) {
+    const all = await events();
+    const path = [];
+    for (let at = id; at !== null; at = all.get(at).parent) {
+      if (!all.has(at)) throw missing(at);
+      path.push(all.get(at));
+    }
+    return path.reverse();
+  }
+  async function reading(id) {
+    const files = /* @__PURE__ */ new Map();
+    for (const event of await pathTo(id)) {
+      if (event.op === "write") files.set(event.path, event.content);
+      else files.delete(event.path);
+    }
+    return files;
+  }
+  async function describe2({ checked = false } = {}) {
+    const all = [...(await events()).values()].sort((a2, b2) => a2.time - b2.time);
+    const list3 = checked ? await Promise.all(all.map(async (event) => ({ ...event, valid: await verify(event) }))) : all;
+    return { head: await getHead(), author: (await identity()).author, events: list3 };
+  }
+
   // src/sw.js
   Error.isError ??= (value) => value instanceof Error;
   var scopeUrl = self.registration.scope;
@@ -27503,13 +27631,51 @@
     const preamble = `import { createHotContext as __hmr__ } from ${JSON.stringify(hrefOf(HMR_CLIENT))}; import.meta.hot = __hmr__(import.meta.url, ${info2}); `;
     res.send(preamble + code, { type });
   }
-  async function announce(path, deleted) {
-    const change = { id: idOf(path), deleted };
-    if (isJs(path)) {
-      const analysis = await analyse(path);
-      if (analysis) change.info = { self: analysis.self, accepted: analysis.accepted.map(idOf) };
-    }
-    hmrChannel.postMessage({ type: "change", changes: [change] });
+  async function announce(changed) {
+    if (!changed.length) return;
+    const changes = await Promise.all(changed.map(async ({ path, deleted }) => {
+      const change = { id: idOf(path), deleted };
+      if (isJs(path)) {
+        const analysis = await analyse(path);
+        if (analysis) change.info = { self: analysis.self, accepted: analysis.accepted.map(idOf) };
+      }
+      return change;
+    }));
+    hmrChannel.postMessage({ type: "change", changes });
+  }
+  var LOG = "/@log";
+  var LOG_HEAD = "/@log/head";
+  var lastChange = Promise.resolve();
+  function exclusive(task) {
+    const run = lastChange.then(task, task);
+    lastChange = run.catch(() => {
+    });
+    return run;
+  }
+  var noteOf = (req) => {
+    const note = req.headers.get("x-note");
+    return note ? decodeURIComponent(note) : void 0;
+  };
+  function checkout(target) {
+    return exclusive(async () => {
+      const from3 = await reading(await getHead());
+      const to = await reading(target);
+      const changed = [];
+      for (const path of /* @__PURE__ */ new Set([...from3.keys(), ...to.keys()])) {
+        if (from3.get(path) === to.get(path)) continue;
+        if (to.has(path)) {
+          await writeFile3(path, await blob(to.get(path)));
+          changed.push({ path, deleted: false });
+        } else {
+          await compat_exports.promises.rm(path).catch(() => {
+          });
+          changed.push({ path, deleted: true });
+        }
+      }
+      forgetVersions();
+      await setHead(target);
+      return changed;
+    });
   }
   async function sendFile(res, path) {
     const data = await compat_exports.promises.readFile(path);
@@ -27542,6 +27708,9 @@
   var app = new Wayne({ filter: (request2) => scopedPath(request2) !== null });
   app.get("*", route(async (req, res, path) => {
     if (path === HMR_CLIENT) return res.send(hmr_client_default, { type: "text/javascript" });
+    if (path === LOG) {
+      return res.json(await describe2({ checked: new URL(req.url).searchParams.has("verify") }));
+    }
     let file = path;
     let isDirectory2 = false;
     try {
@@ -27568,17 +27737,39 @@
     await sendFile(res, file);
   }));
   app.put("*", route(async (req, res, path) => {
-    if (path === "/") return res.text("Cannot write to the root directory", { status: 400 });
-    await writeFile3(path, new Uint8Array(await req.arrayBuffer()));
-    await announce(path, false);
-    res.text("Created", { status: 201 });
+    if (path === "/" || path.startsWith("/@")) return res.text("Cannot write there", { status: 400 });
+    const bytes = new Uint8Array(await req.arrayBuffer());
+    const note = noteOf(req);
+    const event = await exclusive(async () => {
+      const appended = await append({ op: "write", path, bytes, note });
+      await writeFile3(path, bytes);
+      return appended;
+    });
+    await announce([{ path, deleted: false }]);
+    res.json({ id: event.id }, { status: 201 });
   }));
   app.delete("*", route(async (req, res, path) => {
-    if (path === "/") return res.text("Cannot delete the root directory", { status: 400 });
-    await compat_exports.promises.rm(path, { recursive: true });
-    forgetVersions();
-    await announce(path, true);
+    if (path === "/" || path.startsWith("/@")) return res.text("Cannot delete that", { status: 400 });
+    const note = noteOf(req);
+    const removed = await exclusive(async () => {
+      const files = await reading(await getHead());
+      const paths = [...files.keys()].filter((file) => file === path || file.startsWith(`${path}/`));
+      for (const file of paths) await append({ op: "delete", path: file, note });
+      await compat_exports.promises.rm(path, { recursive: true }).catch((error3) => {
+        if (!paths.length) throw error3;
+      });
+      forgetVersions();
+      return paths;
+    });
+    await announce(removed.length ? removed.map((file) => ({ path: file, deleted: true })) : [{ path, deleted: true }]);
     res.send(null, { status: 204 });
+  }));
+  app.post("*", route(async (req, res, path) => {
+    if (path !== LOG_HEAD) return res.fetch(req);
+    const { id } = await req.json();
+    const changed = await checkout(id ?? null);
+    await announce(changed);
+    res.json({ head: id ?? null, changed: changed.map((change) => change.path) });
   }));
 })();
 /*! Bundled license information:

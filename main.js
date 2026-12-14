@@ -161,7 +161,7 @@ async function save() {
   if (!response.ok) setStatus(`Saving ${file} failed: HTTP ${response.status}`, true);
 }
 
-function startEditor() {
+async function startEditor() {
   const source = $('source');
 
   source.addEventListener('input', () => {
@@ -191,24 +191,79 @@ function startEditor() {
       await show(tab.dataset.file);
     }
     if (event.target.id === 'reset') {
-      // The files on disk are the originals; a saved edit is a copy in the browser's
-      // file system that overrides one. Deleting the copies brings the originals back.
+      // The files on disk are the start of the history. Going back there
+      // takes away every edit at once; the edits stay in the log.
       clearTimeout(saveTimer);
-      for (const file of FILES) await fetch(file, { method: 'DELETE' });
-      await show(current);
+      await moveHead(null);
+    }
+    const entry = event.target.closest('[data-event]');
+    if (entry) {
+      clearTimeout(saveTimer);
+      await save();
+      await moveHead(entry.dataset.event || null);
     }
   });
 
   // Another tab, the console or an agent wrote the open file: show their version.
   addEventListener('fs-change', async ({ detail }) => {
     const here = decodeURIComponent(new URL(current, location.href).pathname);
-    if (detail.deleted || detail.path !== here) return;
+    renderHistory();
+    if (detail.path !== here) return; // a delete shows the disk copy again
     const before = saved[current];
     const text = await load(current).catch(() => null);
     if (text !== null && text !== before) $('source').value = text;
   });
 
+  await renderHistory();
   return show(current);
+}
+
+// ---------------------------------------------------------------------------
+// History. Every save is an event in the service worker's log, each one
+// following the event that was current when it was made. Clicking an event
+// makes it current: the files become what they were then, hot-reloaded into
+// the page. Saving from an old event starts a branch beside the newer ones.
+// ---------------------------------------------------------------------------
+
+async function moveHead(id) {
+  const response = await fetch('@log/head', { method: 'POST', body: JSON.stringify({ id }) });
+  if (!response.ok) return setStatus(`Could not go to that event: HTTP ${response.status}`, true);
+  await renderHistory();
+  await show(current);
+  setStatus(id ? `At event ${id.slice(0, 7)}.` : 'Back to the files on disk.');
+}
+
+async function renderHistory() {
+  const list = $('history');
+  if (!list) return;
+  const { head, events } = await (await fetch('@log')).json();
+  const byId = new Map(events.map((event) => [event.id, event]));
+  const onPath = new Set();
+  for (let at = head; at; at = byId.get(at)?.parent) onPath.add(at);
+
+  const row = (id, label, detail, classes) => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.event = id ?? '';
+    button.className = classes.join(' ');
+    button.append(label);
+    const small = document.createElement('span');
+    small.textContent = detail;
+    button.append(small);
+    item.append(button);
+    return item;
+  };
+
+  const rows = [row(null, 'files on disk', 'start', [head === null ? 'head' : 'on-path'])];
+  for (const event of events.slice(-60)) {
+    const time = new Date(event.time).toLocaleTimeString();
+    const label = `${event.op} ${event.path}${event.note ? ` (${event.note})` : ''}`;
+    const state = event.id === head ? 'head' : onPath.has(event.id) ? 'on-path' : 'off-path';
+    rows.push(row(event.id, label, `${time} · ${event.id.slice(0, 7)}`, [state]));
+  }
+  list.replaceChildren(...rows);
+  list.querySelector('.head')?.scrollIntoView({ block: 'nearest' });
 }
 
 // Resolves once the service worker controls the page; until then app.js is
