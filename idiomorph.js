@@ -1,3 +1,5 @@
+// Idiomorph, by Big Sky Software (0BSD). A copy of its ESM build, unchanged
+// apart from this notice. Source: https://github.com/bigskysoftware/idiomorph
 /**
  * @typedef {object} ConfigHead
  *

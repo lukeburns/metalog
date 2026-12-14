@@ -112,7 +112,7 @@ here.on('disconnection', (other) => {});
 | `src/site.js` | the console helper, added to every page served |
 | `src/peer.js` → `peer.js` | `meet`, over [Trystero](https://github.com/dmotz/trystero) and [ocapnweb](https://www.npmjs.com/package/ocapnweb) |
 | `src/netlayer-trystero.js` | carries OCapN over a Trystero room |
-| `reports/`, `research_notes/` | notes on alternatives to Trystero |
+| `build.mjs` | builds `sw.js` and `peer.js`, each headed by a notice of the packages inside it |
 
 ## Branches
 
@@ -131,3 +131,14 @@ here.on('disconnection', (other) => {});
 - Peers are found through public relays (Trystero's defaults).
 - In the simpler example, saving both files at once makes two events and two
   reloads.
+
+## Licence
+
+0BSD; see `LICENSE`.
+
+The built files `sw.js` and `peer.js` also contain the packages this project
+uses, which stay under their own licences: MIT and BSD for most, Apache-2.0
+for Endo and SES (in `peer.js`), and LGPL-3.0-or-later for ZenFS and its
+helpers (in `sw.js`). Each built file begins with the list, with versions and
+where the source is; `npm run build` rebuilds them from that source.
+`idiomorph.js` is a copy of Idiomorph (0BSD).

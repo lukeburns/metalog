@@ -1,12 +1,10 @@
 {
   "name": "metalog",
   "version": "1.0.0",
-  "private": true,
+  "license": "0BSD",
   "type": "module",
   "scripts": {
-    "build": "npm run build:sw && npm run build:peer",
-    "build:sw": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js",
-    "build:peer": "esbuild src/peer.js --bundle --format=esm --target=es2022 --platform=browser --alias:node:crypto=./src/node-crypto-shim.js --outfile=peer.js"
+    "build": "node build.mjs"
   },
   "dependencies": {
     "@jcubic/wayne": "^0.20.2",
@@ -19,5 +17,6 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
-  }
+  },
+  "private": true
 }

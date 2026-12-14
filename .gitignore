@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 .with-key*.json
 .with-*.sock
+reports/
+research_notes/
+experiments/

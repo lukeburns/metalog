@@ -41,4 +41,4 @@ document.getElementById('save').onclick = () => {
 // Revert: move back to the start of the history, which is the files as served
 // before any edit. The edits stay in the history.
 document.getElementById('revert').onclick = () =>
-  fetch('/@log/head', { method: 'POST', body: JSON.stringify({ id: null }) });
+  fetch('../@log/head', { method: 'POST', body: JSON.stringify({ id: null }) });

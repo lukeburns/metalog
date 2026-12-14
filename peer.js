@@ -1,3 +1,32 @@
+/*
+ * Built file: metalog (0BSD, see LICENSE) bundled with the packages below.
+ * Each remains under its own licence, whose text is in the package at the
+ * address given, and at https://spdx.org/licenses/<identifier>.html
+ *
+ *   @endo/bytes 1.0.2  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/cache-map 1.1.0  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/common 1.4.0  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/env-options 1.1.11  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/errors 1.3.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/eventual-send 1.5.0  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/harden 1.1.0  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/hex 1.1.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/immutable-arraybuffer 2.0.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/marshal 1.11.0  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/memoize 1.2.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/nat 5.2.0  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/ocapn 1.1.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/pass-style 1.8.2  (Apache-2.0)  https://github.com/endojs/endo
+ *   @endo/promise-kit 1.2.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   @noble/curves 1.9.7  (MIT)  https://github.com/paulmillr/noble-curves
+ *   @noble/hashes 1.8.2  (MIT)  https://github.com/paulmillr/noble-hashes
+ *   @noble/secp256k1 3.3.0  (MIT)  https://github.com/paulmillr/noble-secp256k1
+ *   @trystero-p2p/core 0.27.0  (MIT)  https://github.com/dmotz/trystero
+ *   @trystero-p2p/nostr 0.27.0  (MIT)  https://github.com/dmotz/trystero
+ *   ocapnweb 0.1.0  (0BSD)  https://github.com/lukeburns/ocapnweb
+ *   ses 2.4.1  (Apache-2.0)  https://github.com/endojs/endo
+ *   trystero 0.27.0  (MIT)  https://github.com/dmotz/trystero
+ */
 // node_modules/@trystero-p2p/core/dist/primitives.mjs
 var encoder = /* @__PURE__ */ new TextEncoder();
 var decoder = /* @__PURE__ */ new TextDecoder();

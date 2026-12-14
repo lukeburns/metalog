@@ -1,7 +1,7 @@
 // Reaching other people, for pages. `npm run build` bundles this into /peer.js,
 // which lives on disk beside the bootstrap; pages import it from there.
 //
-//   import { meet, ref, sendOnly, lossy } from '/peer.js';
+//   import { meet, ref, sendOnly, lossy } from './peer.js';
 //
 //   const here = await meet('some-name');
 //   here.offer({ greet: (name) => `hello ${name}` });   // what others may call

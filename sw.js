@@ -1,3 +1,22 @@
+/*
+ * Built file: metalog (0BSD, see LICENSE) bundled with the packages below.
+ * Each remains under its own licence, whose text is in the package at the
+ * address given, and at https://spdx.org/licenses/<identifier>.html
+ *
+ *   @jcubic/wayne 0.20.2  (MIT)  https://github.com/jcubic/wayne
+ *   @zenfs/core 3.0.0  (LGPL-3.0-or-later)  https://github.com/zen-fs/core
+ *   @zenfs/dom 1.4.0  (LGPL-3.0-or-later)  https://github.com/zen-fs/dom
+ *   @zenfs/streams 1.0.3  (LGPL-3.0-or-later)  https://github.com/zen-fs/streams
+ *   base64-js 1.5.1  (MIT)  git://github.com/beatgammit/base64-js
+ *   buffer 6.0.3  (MIT)  git://github.com/feross/buffer
+ *   es-module-lexer 3.0.5  (MIT)  https://github.com/guybedford/es-module-lexer
+ *   eventemitter3 5.0.4  (MIT)  git://github.com/primus/eventemitter3
+ *   ieee754 1.2.1  (BSD-3-Clause)  git://github.com/feross/ieee754
+ *   kerium 1.5.0  (MIT)  https://github.com/james-pre/kerium
+ *   memium 1.1.2  (LGPL-3.0-or-later)  https://github.com/james-pre/memium
+ *   mime 4.1.2  (MIT)  https://github.com/broofa/mime
+ *   utilium 3.15.0  (LGPL-3.0-or-later)  https://github.com/james-pre/utilium
+ */
 (() => {
   var __create = Object.create;
   var __defProp = Object.defineProperty;
