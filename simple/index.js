@@ -1,5 +1,5 @@
-import './app.js'; // starts the service worker
-import { meet } from './peer.js';
+import '../app.js'; // starts the service worker
+import { meet } from '../peer.js';
 
 const say = (text) => {
   const line = document.createElement('li');

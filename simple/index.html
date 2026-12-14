@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Hello</title>
+<script type="module" src="index.js"></script>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; color: #222; background: #fafafa; }
+  button { font: inherit; padding: 0.25rem 0.75rem; }
+  #said { padding-left: 1.25rem; min-height: 1.5rem; }
+  #files { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+  textarea { flex: 1; min-width: 0; font: 13px/1.4 ui-monospace, monospace; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; tab-size: 2; white-space: pre; }
+</style>
+
+<button id="wave">Wave</button>
+<ul id="said"></ul>
+
+<button id="save">Save</button>
+<button id="revert">Revert</button>
+<a href="../">The fuller example</a>
+<div id="files">
+  <textarea data-file="index.html" rows="40" spellcheck="false"></textarea>
+  <textarea data-file="index.js" rows="40" spellcheck="false"></textarea>
+</div>

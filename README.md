@@ -34,9 +34,27 @@ npm run build
 
 ## What is on the page
 
-`index.html` and `index.js` are the whole example: a Wave button that calls
-a function on everyone else's machine, and both files shown side by side to
-edit. Save writes them; Revert goes back to the files as served from disk.
+Two examples, each with an editor for its own files and no others.
+
+**The main page** (`/`) is a small game, split into parts that each do one
+thing, with a root (`main.js`) that hands each part only what it needs:
+
+| File | Part |
+|---|---|
+| `game.js`, `sim.js` | bouncing balls; click to add one, and to fire one at everyone else |
+| `editor.js` | reads a file with `GET`, saves it with `PUT` |
+| `history.js` | the tree of changes; choose an event to go to it |
+| `room.js` | meets others under a name (`#room=<name>` in the address) |
+| `sync.js` | copies history between people, and follows another person |
+| `morph.js` | applies an edit to `index.html` without reloading |
+
+Each part can be edited while it runs and is swapped in place.
+
+**The simpler example** (`/simple/`) is two files: a Wave button that calls a
+function on everyone else's machine, and both files shown side by side to
+edit. Saving reloads the page.
+
+Both examples share one history, since it belongs to the whole site.
 
 ## Interfaces
 
@@ -85,7 +103,8 @@ here.on('disconnection', (other) => {});
 
 | Path | What |
 |---|---|
-| `index.html`, `index.js` | the example; meant to be edited |
+| `index.html`, `main.js`, the parts, `demo.css` | the main example; meant to be edited |
+| `simple/` | the two-file example |
 | `app.js` | starts the service worker |
 | `src/sw.js` → `sw.js` | the service worker: routes, the two file layers, hot replacement |
 | `src/log.js` | the event log |
@@ -101,7 +120,6 @@ here.on('disconnection', (other) => {});
 |---|---|
 | `main` | this |
 | `init` | the blank start: service worker and hot replacement only |
-| `balls` | a fuller example: a game, an editor, a history tree, following another person |
 | `assistant` | an experiment in letting an agent join as a peer from the terminal |
 
 ## Things to know
@@ -109,7 +127,7 @@ here.on('disconnection', (other) => {});
 - Anyone who meets under the same name can call whatever the page offers.
   Names are not secret unless you make them hard to guess.
 - Each browser profile has its own signing key and its own copy of the
-  history. Nothing copies history between people on `main`; `balls` shows one
-  way to.
+  history. `sync.js` shows one way to copy it between people.
 - Peers are found through public relays (Trystero's defaults).
-- Saving both files at once makes two events and two reloads.
+- In the simpler example, saving both files at once makes two events and two
+  reloads.

@@ -1,21 +1,38 @@
 <!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Hello</title>
-<script type="module" src="index.js"></script>
-<style>
-  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; color: #222; background: #fafafa; }
-  button { font: inherit; padding: 0.25rem 0.75rem; }
-  #said { padding-left: 1.25rem; min-height: 1.5rem; }
-  #files { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-  textarea { flex: 1; min-width: 0; font: 13px/1.4 ui-monospace, monospace; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; tab-size: 2; white-space: pre; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hot Reload</title>
+<link rel="stylesheet" href="demo.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main>
+  <section class="live">
+    <canvas id="stage" aria-label="Bouncing balls. Click to add one."></canvas>
+    <p class="meta" id="meta" data-morph-ignore>Starting…</p>
+  </section>
 
-<button id="wave">Wave</button>
-<ul id="said"></ul>
-
-<button id="save">Save</button>
-<button id="revert">Revert</button>
-<div id="files">
-  <textarea data-file="index.html" rows="40" spellcheck="false"></textarea>
-  <textarea data-file="index.js" rows="40" spellcheck="false"></textarea>
-</div>
+  <!-- Each part fills its own element. data-morph-ignore keeps an edit to this
+       file from disturbing what they have put there. -->
+  <section class="editor">
+    <div class="tabs">
+      <label for="file">File</label>
+      <select id="file" data-morph-ignore></select>
+      <a href="simple/" style="margin-left: auto">A simpler example</a>
+    </div>
+    <textarea id="source" data-morph-ignore aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <form class="room" id="room" data-morph-ignore>
+      <label for="room-name">Room</label>
+      <input id="room-name" name="room" placeholder="a name to share" autocomplete="off" spellcheck="false">
+      <button type="submit">Join</button>
+      <span id="me" title="The first characters of this browser's signing key. Others see your events and your place in the tree under this name."></span>
+      <span id="peers" role="status">Not in a room.</span>
+    </form>
+    <ol class="history" id="history" data-morph-ignore aria-label="History of changes. Choose an event to go to it."></ol>
+    <p class="status" id="status" role="status" data-morph-ignore>Loading…</p>
+  </section>
+</main>
+</body>
+</html>

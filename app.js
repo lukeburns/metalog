@@ -27,7 +27,8 @@ export const ready = (async () => {
   const existing = await navigator.serviceWorker.getRegistration();
   const hardReload = Boolean(existing?.active);
 
-  await navigator.serviceWorker.register('sw.js');
+  // Beside this file, whichever page loaded it, so that its scope is the whole site.
+  await navigator.serviceWorker.register(new URL('sw.js', import.meta.url));
   await navigator.serviceWorker.ready;
 
   if (!hardReload && !navigator.serviceWorker.controller) {
