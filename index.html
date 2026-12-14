@@ -1,37 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hot Reload</title>
-<link rel="stylesheet" href="demo.css">
-<script type="module" src="main.js"></script>
-</head>
-<body>
-<main>
-  <section class="live">
-    <canvas id="stage" aria-label="Bouncing balls. Click to add one."></canvas>
-    <p class="meta" id="meta" data-morph-ignore>Starting…</p>
-  </section>
+<title>Hello</title>
+<script type="module" src="index.js"></script>
 
-  <!-- Each part fills its own element. data-morph-ignore keeps an edit to this
-       file from disturbing what they have put there. -->
-  <section class="editor">
-    <div class="tabs">
-      <label for="file">File</label>
-      <select id="file" data-morph-ignore></select>
-    </div>
-    <textarea id="source" data-morph-ignore aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-    <form class="room" id="room" data-morph-ignore>
-      <label for="room-name">Room</label>
-      <input id="room-name" name="room" placeholder="a name to share" autocomplete="off" spellcheck="false">
-      <button type="submit">Join</button>
-      <span id="me" title="The first characters of this browser's signing key. Others see your events and your place in the tree under this name."></span>
-      <span id="peers" role="status">Not in a room.</span>
-    </form>
-    <ol class="history" id="history" data-morph-ignore aria-label="History of changes. Choose an event to go to it."></ol>
-    <p class="status" id="status" role="status" data-morph-ignore>Loading…</p>
-  </section>
-</main>
-</body>
-</html>
+<button id="wave">Wave</button>
+<ul id="said"></ul>
