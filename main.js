@@ -32,6 +32,7 @@ let sim = firstSim;
 if (import.meta.hot) {
   import.meta.hot.accept('./sim.js', (next) => {
     sim = next;
+    publishOffer();
     hotUpdates++;
     simError = null;
     setStatus('sim.js hot-swapped.');
@@ -48,20 +49,84 @@ function addBall(x, y) {
   return ball;
 }
 
-// Firing a ball is told to the room as a datagram: sent once, not kept, not
-// part of the history. If it is lost, that peer just doesn't see this ball.
-// Positions travel as fractions of the stage, since stages differ in size.
-let shots = null; // set while in a room
-function fireBall(x, y) {
-  const ball = addBall(x, y);
-  const stage = $('stage');
-  shots?.send({ x: x / stage.clientWidth, y: y / stage.clientHeight, vx: ball.vx, vy: ball.vy, r: ball.r });
+// ---------------------------------------------------------------------------
+// What sim.js is given. The edited code never touches the network or the
+// page; it is handed these objects and can do only what they allow.
+//
+//   stage    add(ball) puts a ball on this page's stage. x and y are fractions
+//            of the stage (0 to 1), since stages differ in size.
+//   others   one object per peer in the room: calling a method on it calls
+//            the same-named method of what that peer's sim.js offers, on
+//            their machine, and returns a promise for the result.
+//   lossy    lossy(other).method(...) is the same call sent once with no
+//            reply: it may be lost, and is never late. Plain data only.
+//
+// sim.js exports:
+//   offer(powers)       returns the methods other peers may call here
+//   click(at, powers)   called when this page's stage is clicked
+// ---------------------------------------------------------------------------
+
+const stage = {
+  add(ball) {
+    const { x, y, vx, vy, r } = ball;
+    const canvas = $('stage');
+    if (![x, y, vx, vy, r].every(Number.isFinite) || !canvas) throw Error('A ball needs numbers for x, y, vx, vy and r.');
+    if (balls.length >= 200) balls.shift();
+    balls.push({ x: x * canvas.clientWidth, y: y * canvas.clientHeight, vx, vy, r: Math.min(Math.max(r, 2), 40) });
+    return ball;
+  },
+};
+
+let calls = null; // the lossy channel, while in a room
+const peerOf = new WeakMap(); // an entry of `others` -> its peerId
+const powers = {
+  stage,
+  get others() {
+    return session ? session.peers().map((peer) => peer.offer) : [];
+  },
+  lossy: (other) => new Proxy({}, {
+    get: (_, name) => (...args) => calls?.send({ name, args }, { target: peerOf.get(other) }),
+  }),
+};
+
+const currentOffer = () => {
+  try {
+    return sim.offer?.(powers) ?? {};
+  } catch (error) {
+    setStatus(`sim.js offer() threw: ${error.message}`, true);
+    return {};
+  }
+};
+
+// What peers hold is a forwarder to whatever sim.js offers right now, so an
+// edit to sim.js takes effect for them without their doing anything. It is
+// replaced only when the set of method names changes.
+let offered = '';
+async function publishOffer() {
+  if (!session) return;
+  const names = Object.keys(currentOffer()).sort();
+  if (names.join() === offered) return;
+  offered = names.join();
+  const forwarder = Object.fromEntries(names.map((name) => [name, (...args) => {
+    const method = currentOffer()[name];
+    if (typeof method !== 'function') throw Error(`Nothing called ${name} is offered here now.`);
+    return method(...args);
+  }]));
+  await session.setOffer(forwarder).catch((error) => console.warn('[room] could not offer', error));
 }
-function receiveBall({ x, y, vx, vy, r }) {
-  const stage = $('stage');
-  if (![x, y, vx, vy, r].every(Number.isFinite) || !stage) return;
-  if (balls.length >= 200) balls.shift();
-  balls.push({ x: x * stage.clientWidth, y: y * stage.clientHeight, vx, vy, r: Math.min(Math.max(r, 2), 40) });
+
+function onStageClick(x, y) {
+  const at = { x, y };
+  if (typeof sim.click !== 'function') {
+    // A sim.js from before this interface: just add a ball here.
+    stage.add({ ...at, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 300, r: 8 + Math.random() * 14 });
+    return;
+  }
+  try {
+    sim.click(at, powers);
+  } catch (error) {
+    setStatus(`sim.js click() threw: ${error.message}`, true);
+  }
 }
 
 let simError = null;
@@ -114,7 +179,7 @@ document.addEventListener('pointerdown', (event) => {
   const canvas = $('stage');
   if (event.target !== canvas) return;
   const box = canvas.getBoundingClientRect();
-  fireBall(event.clientX - box.left, event.clientY - box.top);
+  onStageClick((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
 });
 
 // ---------------------------------------------------------------------------
@@ -313,23 +378,34 @@ function renderPeers() {
     parts.push(' ', button);
   }
   line.replaceChildren(...parts);
-  $('peers').title = shots ? `Ball channel: ${Object.values(shots.paths()).join(', ') || 'no peers'}` : '';
+  $('peers').title = calls ? `Lossy channel: ${Object.values(calls.paths()).join(', ') || 'no peers'}` : '';
 }
 
 async function startRoom() {
   await session?.leave().catch(() => {});
   session = null;
-  shots = null;
+  calls = null;
+  offered = '';
   peers.clear();
   const name = new URLSearchParams(location.hash.slice(1)).get('room');
   if (name) {
-    const { join, Far, logFacet, followLogs } = await import('./peer.js');
+    const { join, logFacet, followLogs } = await import('./peer.js');
     startRoom.log ??= logFacet();
-    const joined = join(name, { bootstrap: Far('offer', { log: () => startRoom.log }) });
+    // Everyone in the room may copy this browser's history. That is all the
+    // page itself offers; anything more comes from sim.js (see publishOffer).
+    const joined = await join(name, { host: { log: () => startRoom.log } });
     session = joined;
-    shots = joined.datagrams('ball', { id: 77 });
-    shots.onMessage(receiveBall);
-    joined.onPeer(({ peerId }) => {
+    calls = joined.datagrams('call', { id: 77 });
+    calls.onMessage(({ name: method, args }) => {
+      try {
+        currentOffer()[method]?.(...args);
+      } catch (error) {
+        setStatus(`sim.js ${method}() threw: ${error.message}`, true);
+      }
+    });
+    await publishOffer();
+    joined.onPeer(({ peerId, offer }) => {
+      peerOf.set(offer, peerId);
       if (!peers.has(peerId)) peers.set(peerId, {});
       renderPeers();
     });

@@ -6,10 +6,9 @@
   "scripts": {
     "build": "npm run build:sw && npm run build:peer",
     "build:sw": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js",
-    "build:peer": "esbuild src/peer.js --bundle --format=esm --target=es2022 --platform=browser --outfile=peer.js"
+    "build:peer": "esbuild src/peer.js --bundle --format=esm --target=es2022 --platform=browser --alias:node:crypto=./src/node-crypto-shim.js --outfile=peer.js"
   },
   "dependencies": {
-    "@endo/captp": "^4.5.1",
     "@jcubic/wayne": "^0.20.2",
     "@zenfs/core": "^3.0.0",
     "@zenfs/dom": "^1.4.0",

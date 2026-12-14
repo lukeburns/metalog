@@ -1,65 +1,66 @@
 // Peer-to-peer object capabilities for pages. `npm run build` bundles this into
 // /peer.js, which lives on disk beside the bootstrap; pages import it from there.
 //
-// Two layers:
-//   Trystero  finds the other peers in a room and gives each pair a channel.
-//             session.datagrams(label, { id }) adds a lossy channel beside it.
-//   CapTP     runs over that channel: each side offers one object (its bootstrap)
-//             and can call whatever it has been handed a reference to. Holding a
-//             reference is the permission; there is no other access check.
+// Three layers:
+//   Trystero   finds the other peers in a room and connects each pair.
+//   OCapN      (Endo's implementation) runs over those connections: a peer can
+//              call whatever it holds a reference to. Holding a reference is
+//              the permission; there is no other access check.
+//   ocapnweb   (../ocapnweb) makes those references ordinary JavaScript: call
+//              methods on them directly, pass functions and objects as
+//              arguments, await the results.
 //
-//   import { join, E, Far, makeFs, file } from '/peer.js';
+//   import { join, ref } from '/peer.js';
 //
-//   const fs = makeFs('/');
-//   const session = join('some-room', {
-//     // What each arriving peer is offered. Hand out as little as you mean to.
-//     bootstrap: ({ userId }) => Far('offer', { sim: () => file(fs, 'sim.js') }),
+//   const session = await join('some-room', {
+//     host: { greet: (name) => `hello ${name}` },   // offered to everyone in the room
 //   });
 //   session.onPeer(async ({ userId, remote }) => {
-//     const sim = await E(remote).sim();   // a reference to their file
-//     await E(sim).write(newSource);       // runs on their machine
+//     console.log(await remote.greet('you'));       // runs on their machine
 //   });
+//
+// Passing rules (ocapnweb's): plain records and arrays are copied; functions
+// are passed by reference; wrap an object in ref() to pass it by reference
+// with its methods.
 
-// SES is loaded for the globals Endo's packages expect (assert, harden), but
-// lockdown() is NOT called: the page's built-ins stay unfrozen, so any library
-// still works. That also means nothing here confines untrusted code yet.
-import 'ses';
-import '@endo/eventual-send/shim.js';
-import { E, makeCapTP } from '@endo/captp';
-import { Far } from '@endo/marshal';
 import { joinRoom } from 'trystero';
+import { ref, sendOnly } from '../../ocapnweb/src/index.js';
+import { makePeer } from '../../ocapnweb/src/peer.js';
+import { formatUri } from '../../ocapnweb/src/uri.js';
+import { trystero, locationOf } from './netlayer-trystero.js';
 
-export { E, Far };
+export { ref, sendOnly };
 
-// Joins a room. Every peer pair gets its own CapTP session.
-//   bootstrap  the object offered to a peer, or a function from
-//              { peerId, userId } to that object, to offer different peers
-//              different things. userId is Trystero's signed, persistent identity.
-//   appId      must be the same for everyone who should meet.
-export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } = {}) {
+const text = new TextEncoder();
+const uriOf = (peerId, name) => formatUri(locationOf(peerId), text.encode(name));
+
+// Joins a room.
+//   host    an object offered to every peer for as long as the session lasts
+//           (they get it as `remote`). Hand out as little as you mean to.
+//   appId   must be the same for everyone who should meet.
+// A second, replaceable object can be offered with session.setOffer(); peers
+// reach whichever is current through session.offers().
+export async function join(roomName, { appId = 'sw-site-peer', host, ...config } = {}) {
   const room = joinRoom({ appId, ...config }, roomName);
-  const wire = room.makeAction('captp');
-  const sessions = new Map(); // peerId -> { peerId, userId, remote, dispatch, abort }
+  const sessions = new Map(); // peerId -> { peerId, userId, remote, offer }
   const listeners = new Set();
   const leaveListeners = new Set();
 
-  function sessionFor(peerId, userId) {
-    let session = sessions.get(peerId);
-    if (!session) {
-      const offer = typeof bootstrap === 'function' ? bootstrap({ peerId, userId }) : bootstrap;
-      const { dispatch, getBootstrap, abort } = makeCapTP(
-        `peer:${peerId}`,
-        (message) => {
-          wire.send(message, { target: peerId }).catch((error) => console.warn('[peer] send failed', error));
-        },
-        offer,
-      );
-      session = { peerId, userId, remote: getBootstrap(), dispatch, abort };
-      sessions.set(peerId, session);
-      for (const listener of listeners) listener(session);
-    }
-    return session;
-  }
+  // Peers can arrive while the OCapN side is still starting.
+  const early = [];
+  let admit = (arrival) => early.push(arrival);
+  room.onPeerJoin((arrival) => admit(arrival));
+
+  const peer = await makePeer(trystero(room));
+  if (host) await peer.publish(ref(host), { name: 'host' });
+
+  // Calls go to whatever the peer is offering at that moment, so they keep
+  // working when the peer replaces its offer (after a hot swap, say).
+  const offerOf = (peerId) => new Proxy({}, {
+    get: (_, name) => (typeof name === 'string' && name !== 'then'
+      ? (...args) => peer.ref(uriOf(peerId, 'offer'))[name](...args)
+      : undefined),
+  });
 
   // Datagrams: messages that may be lost or arrive out of order, and are never
   // resent. For things only worth having now (a shot fired, a cursor, a
@@ -117,16 +118,18 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
     };
   }
 
-  room.onPeerJoin(({ peerId, userId }) => {
-    sessionFor(peerId, userId);
+  admit = ({ peerId, userId }) => {
+    if (sessions.has(peerId)) return;
+    const session = { peerId, userId, remote: peer.ref(uriOf(peerId, 'host')), offer: offerOf(peerId) };
+    sessions.set(peerId, session);
     for (const [label, kind] of kinds) openDatagrams(kind, label, peerId);
-  });
-  wire.onMessage((message, { peerId, userId }) => sessionFor(peerId, userId).dispatch(message));
+    for (const listener of listeners) listener(session);
+  };
+  early.splice(0).forEach(admit);
+
   room.onPeerLeave(({ peerId }) => {
-    // Every reference obtained through this peer stops working here.
     const session = sessions.get(peerId);
     if (!session) return;
-    session.abort(Error('The peer left the room.'));
     sessions.delete(peerId);
     for (const kind of kinds.values()) {
       kind.channels.get(peerId)?.close();
@@ -135,25 +138,33 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
     for (const listener of leaveListeners) listener(session);
   });
 
+  let offerUri = null;
   return {
     room,
+    peer,
     // Calls back for every peer, those already here and those who arrive later,
-    // with { peerId, userId, remote } where remote is their bootstrap object.
+    // with { peerId, userId, remote, offer }: remote is their host object, offer
+    // reaches whatever they currently offer with setOffer.
     onPeer(listener) {
       listeners.add(listener);
       for (const session of sessions.values()) listener(session);
       return () => listeners.delete(listener);
     },
-    // Calls back with the same { peerId, userId, remote } when a peer leaves.
+    // Calls back with the same record when a peer leaves.
     onLeave(listener) {
       leaveListeners.add(listener);
       return () => leaveListeners.delete(listener);
     },
     peers: () => [...sessions.values()],
+    // Replaces what this page offers besides its host object.
+    async setOffer(object) {
+      if (offerUri) peer.unpublish(offerUri);
+      offerUri = await peer.publish(ref(object), { name: 'offer' });
+    },
     datagrams,
     async leave() {
-      for (const session of sessions.values()) session.abort(Error('Left the room.'));
       sessions.clear();
+      peer.close();
       await room.leave();
     },
   };
@@ -179,12 +190,12 @@ export function makeFs(directory = '/') {
     if (!response.ok) throw Error(`${path}: HTTP ${response.status}`);
     return response;
   };
-  return Far('fs', {
+  return ref({
     async read(path) {
       return check(await fetch(at(path)), path).text();
     },
-    async write(path, text) {
-      check(await fetch(at(path), { method: 'PUT', body: String(text) }), path);
+    async write(path, content) {
+      check(await fetch(at(path), { method: 'PUT', body: String(content) }), path);
     },
     async remove(path) {
       check(await fetch(at(path), { method: 'DELETE' }), path);
@@ -193,32 +204,27 @@ export function makeFs(directory = '/') {
 }
 
 // Only reading.
-export function readOnly(fs) {
-  return Far('read-only fs', { read: (path) => E(fs).read(path) });
-}
+export const readOnly = (fs) => ref({ read: (path) => fs.read(path) });
 
 // Only one file.
-export function file(fs, path) {
-  return Far(`file ${path}`, {
-    read: () => E(fs).read(path),
-    write: (text) => E(fs).write(path, text),
-  });
-}
+export const file = (fs, path) => ref({
+  read: () => fs.read(path),
+  write: (content) => fs.write(path, content),
+});
 
 // The same object, with a switch: after revoke() every call through it fails.
-// Hand out `facet`, keep `revoke`.
-export function revocable(target) {
+// Hand out `facet`, keep `revoke`. `names` are the methods to let through.
+export function revocable(target, names) {
   let live = true;
   const methods = {};
-  for (const name of Reflect.ownKeys(target)) {
-    if (typeof name !== 'string' || typeof target[name] !== 'function') continue;
+  for (const name of names) {
     methods[name] = (...args) => {
       if (!live) throw Error('This access was revoked.');
-      return E(target)[name](...args);
+      return target[name](...args);
     };
   }
   return {
-    facet: Far('revocable', methods),
+    facet: ref(methods),
     revoke() {
       live = false;
     },
@@ -231,7 +237,7 @@ export function revocable(target) {
 // tree: two people editing at once make two branches, and nobody's head moves
 // until they choose to read another branch.
 //
-//   const session = join(room, { bootstrap: Far('offer', { log: () => logFacet() }) });
+//   const session = await join(room, { host: { log: () => logFacet() } });
 //   followLogs(session);   // take in every peer's events, now and as they happen
 // ---------------------------------------------------------------------------
 
@@ -246,17 +252,17 @@ export function logFacet() {
   const watchers = new Set();
   addEventListener('log-change', () => {
     for (const watcher of watchers) {
-      E(watcher).changed().catch(() => watchers.delete(watcher)); // gone: stop telling them
+      Promise.resolve(watcher()).catch(() => watchers.delete(watcher)); // gone: stop telling them
     }
   });
-  return Far('log', {
+  return ref({
     ids: async () => (await localLog()).events.map((event) => event.id),
     head: async () => (await localLog()).head,
     author: async () => (await localLog()).author,
     events: (ids) => logPost('/export', { ids }),
-    // watcher.changed() is called whenever this log changes.
-    watch(watcher) {
-      watchers.add(watcher);
+    // changed() is called whenever this log changes.
+    watch(changed) {
+      watchers.add(changed);
     },
   });
 }
@@ -265,14 +271,14 @@ export function logFacet() {
 // Every event is verified by the service worker before it is kept.
 export async function pullLog(remoteLog) {
   const have = new Set((await localLog()).events.map((event) => event.id));
-  let missing = (await E(remoteLog).ids()).filter((id) => !have.has(id));
+  let missing = (await remoteLog.ids()).filter((id) => !have.has(id));
   const added = [];
   const rejected = [];
   while (missing.length) {
     const orphans = [];
     const before = added.length;
     for (let i = 0; i < missing.length; i += 20) {
-      const result = await logPost('/events', await E(remoteLog).events(missing.slice(i, i + 20)));
+      const result = await logPost('/events', await remoteLog.events(missing.slice(i, i + 20)));
       added.push(...result.added);
       for (const item of result.rejected) {
         // A parent in a later batch: try again once the rest is in.
@@ -293,27 +299,34 @@ export async function pullLog(remoteLog) {
 // log changes. `logOf` gets a peer's log from what they offer. After every
 // pull, onPull is told what came in and where that peer is now reading:
 // { peerId, userId, author, head, added, rejected }.
-export function followLogs(session, { logOf = (remote) => E(remote).log(), onPull } = {}) {
+export function followLogs(session, { logOf = (remote) => remote.log(), onPull } = {}) {
   return session.onPeer(async ({ peerId, userId, remote }) => {
     try {
-      const remoteLog = await logOf(remote);
+      // They may have joined the room a moment before offering anything.
+      let remoteLog;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          remoteLog = await logOf(remote);
+          break;
+        } catch (error) {
+          if (attempt === 4) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+      }
       let running = Promise.resolve();
       const pull = () => {
         running = running.then(async () => {
           const result = await pullLog(remoteLog);
-          const [author, head] = await Promise.all([
-            E(remoteLog).author().catch(() => undefined), // a peer on an older version
-            E(remoteLog).head(),
-          ]);
+          const [author, head] = await Promise.all([remoteLog.author(), remoteLog.head()]);
           onPull?.({ peerId, userId, author, head, ...result });
         }).catch((error) => console.warn('[peer] log pull failed', error));
         return running;
       };
-      await E(remoteLog).watch(Far('watcher', { changed: () => void pull() }));
+      await remoteLog.watch(() => void pull());
       await pull();
       // Also ask now and then, in case a notification was lost on the way.
       const timer = setInterval(pull, 15000);
-      session.onLeave((gone) => gone.remote === remote && clearInterval(timer));
+      session.onLeave((gone) => gone.peerId === peerId && clearInterval(timer));
     } catch (error) {
       console.warn('[peer] could not follow a log', error);
     }
