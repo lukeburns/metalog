@@ -13,6 +13,7 @@ import { WebAccess } from '@zenfs/dom';
 import mime from 'mime';
 import { parse as parseModule } from 'es-module-lexer/js';
 import hmrClientSource from './hmr-client.js' with { type: 'text' };
+import siteHelperSource from './site.js' with { type: 'text' };
 import * as log from './log.js';
 
 // ZenFS uses Error.isError, which older browsers lack.
@@ -104,6 +105,16 @@ self.addEventListener('activate', (event) => {
 // ---------------------------------------------------------------------------
 
 const HMR_CLIENT = '/@hmr/client.js';
+
+// A helper for the console (src/site.js) is added to every page this worker
+// serves, so the history can be navigated whatever the page being read contains.
+const SITE_HELPER = '/@site.js';
+const isPageRequest = (req) => req.mode === 'navigate';
+function withSiteHelper(html) {
+  const tag = `<script type="module" src="${scopePath}${SITE_HELPER}"></script>`;
+  const doctype = html.match(/^\s*<!doctype[^>]*>/i);
+  return doctype ? doctype[0] + tag + html.slice(doctype[0].length) : tag + html;
+}
 const hmrChannel = new BroadcastChannel(`hmr:${scopeUrl}`);
 
 const isJs = (path) => /\.m?js$/.test(path);
@@ -442,6 +453,7 @@ const app = new Wayne({ filter: (request) => scopedPath(request) !== null });
 
 app.get('*', route(async (req, res, path) => {
   if (path === HMR_CLIENT) return res.send(hmrClientSource, { type: 'text/javascript' });
+  if (path === SITE_HELPER) return res.send(siteHelperSource, { type: 'text/javascript' });
   if (path === LOG) {
     return res.json(await log.describe({ checked: new URL(req.url).searchParams.has('verify') }));
   }
@@ -469,6 +481,10 @@ app.get('*', route(async (req, res, path) => {
       // stylesheet or script without asking here again.
       const headers = new Headers(response.headers);
       headers.set('cache-control', 'no-cache');
+      if (isPageRequest(req) && /html/.test(headers.get('content-type') ?? '')) {
+        headers.delete('content-length');
+        return res.respond(new Response(withSiteHelper(await response.text()), { status: response.status, headers }));
+      }
       return res.respond(new Response(response.body, { status: response.status, headers }));
     }
     if (!isDirectory) return response ? res.respond(response) : res.text('Not Found', { status: 404 });
@@ -482,6 +498,9 @@ app.get('*', route(async (req, res, path) => {
     return res.json(entries.sort());
   }
   if (isJs(file) && isModuleRequest(req)) return sendModule(req, res, file);
+  if (isPageRequest(req) && /\.html?$/.test(file)) {
+    return res.send(withSiteHelper(await fs.promises.readFile(file, 'utf8')), { type: 'text/html' });
+  }
   await sendFile(res, file);
 }));
 
