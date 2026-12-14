@@ -9684,7 +9684,7 @@ var defaultRelayUrls = [
   "wss://yabu.me"
 ];
 
-// ../ocapnweb/src/node-async-hooks.js
+// node_modules/ocapnweb/src/node-async-hooks.js
 var hooks = globalThis.process?.getBuiltinModule?.("node:async_hooks");
 if (hooks && Object.isExtensible(Promise.prototype)) {
   const fallback = /* @__PURE__ */ new WeakMap();
@@ -9706,7 +9706,7 @@ if (hooks && Object.isExtensible(Promise.prototype)) {
   }
 }
 
-// ../ocapnweb/node_modules/ses/src/commons.js
+// node_modules/ses/src/commons.js
 var universalThis = globalThis;
 var {
   Array: Array2,
@@ -10003,7 +10003,7 @@ var getAsyncGeneratorFunctionInstance = () => {
 };
 var AsyncGeneratorFunctionInstance = getAsyncGeneratorFunctionInstance();
 
-// ../ocapnweb/node_modules/ses/src/assert-sloppy-mode.js
+// node_modules/ses/src/assert-sloppy-mode.js
 function getThis() {
   return this;
 }
@@ -10011,7 +10011,7 @@ if (getThis()) {
   throw TypeError2(`SES failed to initialize, sloppy mode (SES_NO_SLOPPY)`);
 }
 
-// ../ocapnweb/node_modules/@endo/env-options/src/env-options.js
+// node_modules/@endo/env-options/src/env-options.js
 var localThis = globalThis;
 var { Object: Object3, Reflect: Reflect3, Array: Array3, String: String3, JSON: JSON3, Error: Error2 } = localThis;
 var { freeze: freeze3 } = Object3;
@@ -10082,7 +10082,7 @@ var {
   environmentOptionsListHas
 } = makeEnvironmentCaptor(localThis, true);
 
-// ../ocapnweb/node_modules/@endo/immutable-arraybuffer/src/lib.js
+// node_modules/@endo/immutable-arraybuffer/src/lib.js
 var {
   ArrayBuffer: ArrayBuffer3,
   Object: Object4,
@@ -10343,7 +10343,7 @@ if (optArrayBufferTransfer) {
 }
 var optTransferBufferToImmutable = transferBufferToImmutable;
 
-// ../ocapnweb/node_modules/@endo/immutable-arraybuffer/src/shim.js
+// node_modules/@endo/immutable-arraybuffer/src/shim.js
 var { ArrayBuffer: ArrayBuffer4, Object: Object5 } = globalThis;
 var { getOwnPropertyDescriptors: getOwnPropertyDescriptors2, defineProperties: defineProperties2 } = Object5;
 var { prototype: arrayBufferPrototype3 } = ArrayBuffer4;
@@ -10354,7 +10354,7 @@ if (!("sliceToImmutable" in arrayBufferPrototype3)) {
   );
 }
 
-// ../ocapnweb/node_modules/ses/src/error/stringify-utils.js
+// node_modules/ses/src/error/stringify-utils.js
 var an = (str) => {
   str = `${str}`;
   if (str.length >= 1 && stringIncludes("aeiouAEIOU", str[0])) {
@@ -10441,7 +10441,7 @@ var bestEffortStringify = (payload, spaces = void 0) => {
 };
 freeze2(bestEffortStringify);
 
-// ../ocapnweb/node_modules/@endo/cache-map/src/cachemap.js
+// node_modules/@endo/cache-map/src/cachemap.js
 var { Error: Error3, TypeError: TypeError4, WeakMap: WeakMap4 } = globalThis;
 var { parse, stringify } = JSON;
 var { isSafeInteger } = Number;
@@ -10614,7 +10614,7 @@ var makeCacheMapKit = (capacity, options = {}) => {
 };
 freeze5(makeCacheMapKit);
 
-// ../ocapnweb/node_modules/ses/src/error/note-log-args.js
+// node_modules/ses/src/error/note-log-args.js
 var { freeze: freeze6 } = Object;
 var { isSafeInteger: isSafeInteger2 } = Number;
 var defaultLoggedErrorsBudget = 1e3;
@@ -10651,7 +10651,7 @@ var makeNoteLogArgsArrayKit = (errorsBudget = defaultLoggedErrorsBudget, argsPer
 };
 freeze6(makeNoteLogArgsArrayKit);
 
-// ../ocapnweb/node_modules/ses/src/error/assert.js
+// node_modules/ses/src/error/assert.js
 var declassifiers = new WeakMap2();
 var quote = (value, spaces = void 0) => {
   const result = freeze2({
@@ -10964,7 +10964,7 @@ freeze2(makeAssert);
 var assert2 = makeAssert();
 var assertEqual = assert2.equal;
 
-// ../ocapnweb/node_modules/ses/src/make-hardener.js
+// node_modules/ses/src/make-hardener.js
 var typedArrayToStringTag = getOwnPropertyDescriptor(
   typedArrayPrototype,
   toStringTagSymbol
@@ -11082,7 +11082,7 @@ var makeHardener = () => {
   return harden3;
 };
 
-// ../ocapnweb/node_modules/ses/src/cauterize-property.js
+// node_modules/ses/src/cauterize-property.js
 var cauterizeProperty = (obj, prop, known, subPath, { warn: warn2, error }) => {
   if (!known) {
     warn2(`Removing ${subPath}`);
@@ -11117,7 +11117,7 @@ var cauterizeProperty = (obj, prop, known, subPath, { warn: warn2, error }) => {
   }
 };
 
-// ../ocapnweb/node_modules/ses/src/permits.js
+// node_modules/ses/src/permits.js
 var constantProperties = {
   // *** Value Properties of the Global Object
   Infinity: Infinity,
@@ -13063,7 +13063,7 @@ var permitted = {
   "%InitialGetStackString%": fn
 };
 
-// ../ocapnweb/node_modules/ses/src/intrinsics.js
+// node_modules/ses/src/intrinsics.js
 var isFunction = (obj) => typeof obj === "function";
 function initProperty(obj, name, desc) {
   if (hasOwn(obj, name)) {
@@ -13164,7 +13164,7 @@ var getGlobalIntrinsics = (globalObject, reporter) => {
   return finalIntrinsics();
 };
 
-// ../ocapnweb/node_modules/ses/src/permits-intrinsics.js
+// node_modules/ses/src/permits-intrinsics.js
 function removeUnpermittedIntrinsics(intrinsics, markVirtualizedNativeFunction3, reporter) {
   const primitives = ["undefined", "boolean", "number", "string", "symbol"];
   const wellKnownSymbolNames3 = new Map2(
@@ -13291,7 +13291,7 @@ function removeUnpermittedIntrinsics(intrinsics, markVirtualizedNativeFunction3,
   visitProperties("intrinsics", intrinsics, permitted);
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-function-constructors.js
+// node_modules/ses/src/tame-function-constructors.js
 function tameFunctionConstructors() {
   try {
     FERAL_FUNCTION.prototype.constructor("return 1");
@@ -13353,7 +13353,7 @@ function tameFunctionConstructors() {
   return newIntrinsics;
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-date-constructor.js
+// node_modules/ses/src/tame-date-constructor.js
 function tameDateConstructor() {
   const OriginalDate = Date2;
   const DatePrototype = OriginalDate.prototype;
@@ -13440,7 +13440,7 @@ function tameDateConstructor() {
   };
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-math-object.js
+// node_modules/ses/src/tame-math-object.js
 function tameMathObject() {
   const originalMath = Math2;
   const initialMath = originalMath;
@@ -13469,7 +13469,7 @@ function tameMathObject() {
   };
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-temporal-object.js
+// node_modules/ses/src/tame-temporal-object.js
 var tameTemporalObject = () => {
   if (Temporal === void 0) {
     return {};
@@ -13505,7 +13505,7 @@ var tameTemporalObject = () => {
 freeze2(tameTemporalObject);
 var tame_temporal_object_default = tameTemporalObject;
 
-// ../ocapnweb/node_modules/ses/src/tame-nan-sidechannel.js
+// node_modules/ses/src/tame-nan-sidechannel.js
 var {
   setFloat16: FERAL_SET_FLOAT16,
   setFloat32: FERAL_SET_FLOAT32,
@@ -13622,7 +13622,7 @@ var tameNaNSideChannel = () => {
   }
 };
 
-// ../ocapnweb/node_modules/ses/src/tame-regexp-constructor.js
+// node_modules/ses/src/tame-regexp-constructor.js
 function tameRegExpConstructor(regExpTaming = "safe") {
   const RegExpPrototype = FERAL_REG_EXP.prototype;
   const makeRegExpConstructor = (_ = {}) => {
@@ -13669,7 +13669,7 @@ function tameRegExpConstructor(regExpTaming = "safe") {
   };
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-url-constructor.js
+// node_modules/ses/src/tame-url-constructor.js
 function tameUrlConstructor(urlBlobTaming = "retain") {
   const OriginalURL = universalThis.URL;
   if (typeof OriginalURL !== "function") {
@@ -13723,7 +13723,7 @@ function tameUrlConstructor(urlBlobTaming = "retain") {
   };
 }
 
-// ../ocapnweb/node_modules/ses/src/enablements.js
+// node_modules/ses/src/enablements.js
 var minEnablements = {
   "%ObjectPrototype%": {
     toString: true
@@ -13895,7 +13895,7 @@ var severeEnablements = {
   "%SetPrototype%": "*"
 };
 
-// ../ocapnweb/node_modules/ses/src/enable-property-overrides.js
+// node_modules/ses/src/enable-property-overrides.js
 function enablePropertyOverrides(intrinsics, overrideTaming, { warn: warn2 }, overrideDebug = []) {
   const debugProperties = new Set2(overrideDebug);
   function enable(path, obj, prop, desc) {
@@ -14000,7 +14000,7 @@ function enablePropertyOverrides(intrinsics, overrideTaming, { warn: warn2 }, ov
   enableProperties("root", intrinsics, plan);
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-locale-methods.js
+// node_modules/ses/src/tame-locale-methods.js
 var { Fail: Fail2, quote: q2 } = assert2;
 var localePattern = freezeRegexp(/^(\w*[a-z])Locale([A-Z]\w*)$/);
 var tamedMethods = {
@@ -14055,7 +14055,7 @@ function tameLocaleMethods(intrinsics, localeTaming = "safe") {
   });
 }
 
-// ../ocapnweb/node_modules/ses/src/make-eval-function.js
+// node_modules/ses/src/make-eval-function.js
 var makeEvalFunction = (evaluator) => {
   const newEval = {
     eval(source) {
@@ -14068,7 +14068,7 @@ var makeEvalFunction = (evaluator) => {
   return newEval;
 };
 
-// ../ocapnweb/node_modules/ses/src/make-function-constructor.js
+// node_modules/ses/src/make-function-constructor.js
 var { Fail: Fail3 } = assert2;
 var makeFunctionConstructor = (evaluator) => {
   const newFunction = function Function2(_body) {
@@ -14097,7 +14097,7 @@ ${bodyText}
   return newFunction;
 };
 
-// ../ocapnweb/node_modules/ses/src/global-object.js
+// node_modules/ses/src/global-object.js
 var setGlobalObjectSymbolUnscopables = (globalObject) => {
   defineProperty(
     globalObject,
@@ -14201,7 +14201,7 @@ var setGlobalObjectEvaluators = (globalObject, evaluator, markVirtualizedNativeF
   }
 };
 
-// ../ocapnweb/node_modules/ses/src/strict-scope-terminator.js
+// node_modules/ses/src/strict-scope-terminator.js
 var { Fail: Fail4, quote: q3 } = assert2;
 var objTarget = freeze2({ __proto__: null });
 var alwaysThrowHandler = new Proxy2(
@@ -14254,7 +14254,7 @@ var strictScopeTerminator = new Proxy2(
   strictScopeTerminatorHandler
 );
 
-// ../ocapnweb/node_modules/ses/src/sloppy-globals-scope-terminator.js
+// node_modules/ses/src/sloppy-globals-scope-terminator.js
 var objTarget2 = freeze2({ __proto__: null });
 var createSloppyGlobalsScopeTerminator = (globalObject) => {
   const scopeProxyHandlerProperties2 = {
@@ -14283,7 +14283,7 @@ var createSloppyGlobalsScopeTerminator = (globalObject) => {
 };
 freeze2(createSloppyGlobalsScopeTerminator);
 
-// ../ocapnweb/node_modules/ses/src/eval-scope.js
+// node_modules/ses/src/eval-scope.js
 var { Fail: Fail5 } = assert2;
 var makeEvalScopeKit = () => {
   const evalScope = create(null);
@@ -14312,7 +14312,7 @@ var makeEvalScopeKit = () => {
   return evalScopeKit;
 };
 
-// ../ocapnweb/node_modules/ses/src/get-source-url.js
+// node_modules/ses/src/get-source-url.js
 var sourceMetaEntryRegExp = "\\s*[@#]\\s*([a-zA-Z][a-zA-Z0-9]*)\\s*=\\s*([^\\s\\*]*)";
 var sourceMetaEntriesRegExp = freezeRegexp(
   new FERAL_REG_EXP(
@@ -14336,7 +14336,7 @@ var getSourceURL = (src) => {
   return sourceURL;
 };
 
-// ../ocapnweb/node_modules/ses/src/transforms.js
+// node_modules/ses/src/transforms.js
 function getLineNumber(src, pattern) {
   const index = regexpSearch(pattern, src);
   if (index < 0) {
@@ -14443,7 +14443,7 @@ var transforms = freeze2({
   applyTransforms: freeze2(applyTransforms)
 });
 
-// ../ocapnweb/node_modules/ses/src/scope-constants.js
+// node_modules/ses/src/scope-constants.js
 var reservedNames = new Set2([
   // 11.6.2.1 Keywords
   "await",
@@ -14542,7 +14542,7 @@ var getScopeConstants = (globalObject, moduleLexicals = {}) => {
   };
 };
 
-// ../ocapnweb/node_modules/ses/src/make-evaluate.js
+// node_modules/ses/src/make-evaluate.js
 function buildOptimizer(constants, name) {
   if (constants.length === 0) return "";
   return `const {${arrayJoin(constants, ",")}} = this.${name};`;
@@ -14579,7 +14579,7 @@ var makeEvaluate = (context) => {
   return apply(evaluateFactory, context, []);
 };
 
-// ../ocapnweb/node_modules/ses/src/make-safe-evaluator.js
+// node_modules/ses/src/make-safe-evaluator.js
 var { Fail: Fail6 } = assert2;
 var makeSafeEvaluator = ({
   globalObject,
@@ -14631,7 +14631,7 @@ var makeSafeEvaluator = ({
   return { safeEvaluate };
 };
 
-// ../ocapnweb/node_modules/ses/src/tame-function-tostring.js
+// node_modules/ses/src/tame-function-tostring.js
 var nativeSuffix = ") { [native code] }";
 var markVirtualizedNativeFunction;
 var tameFunctionToString = () => {
@@ -14656,7 +14656,7 @@ var tameFunctionToString = () => {
   return markVirtualizedNativeFunction;
 };
 
-// ../ocapnweb/node_modules/ses/src/tame-domains.js
+// node_modules/ses/src/tame-domains.js
 function tameDomains(domainTaming = "safe") {
   if (domainTaming === "unsafe") {
     return;
@@ -14678,7 +14678,7 @@ function tameDomains(domainTaming = "safe") {
   }
 }
 
-// ../ocapnweb/node_modules/ses/src/tame-module-source.js
+// node_modules/ses/src/tame-module-source.js
 var tameModuleSource = () => {
   const newIntrinsics = {};
   const ModuleSource = universalThis.ModuleSource;
@@ -14707,7 +14707,7 @@ var tameModuleSource = () => {
   return newIntrinsics;
 };
 
-// ../ocapnweb/node_modules/ses/src/error/console.js
+// node_modules/ses/src/error/console.js
 var defineName = (name, fn2) => defineProperty(fn2, "name", { value: name });
 var consoleLevelMethods = freeze2([
   ["debug", "debug"],
@@ -15125,7 +15125,7 @@ var filterConsole = (baseConsole, filter, _topic = void 0) => {
 };
 freeze2(filterConsole);
 
-// ../ocapnweb/node_modules/ses/src/error/unhandled-rejection.js
+// node_modules/ses/src/error/unhandled-rejection.js
 var makeRejectionHandlers = (reportReason) => {
   if (FinalizationRegistry === void 0) {
     return void 0;
@@ -15173,7 +15173,7 @@ var makeRejectionHandlers = (reportReason) => {
   };
 };
 
-// ../ocapnweb/node_modules/ses/src/error/tame-console.js
+// node_modules/ses/src/error/tame-console.js
 var failFast = (message) => {
   throw TypeError2(message);
 };
@@ -15274,7 +15274,7 @@ var tameConsole = (consoleTaming = "safe", errorTrapping = "platform", unhandled
   return { console: ourConsole };
 };
 
-// ../ocapnweb/node_modules/ses/src/error/tame-v8-error-constructor.js
+// node_modules/ses/src/error/tame-v8-error-constructor.js
 var safeV8CallSiteMethodNames = [
   // suppress 'getThis' definitely
   "getTypeName",
@@ -15480,7 +15480,7 @@ var tameV8ErrorConstructor = (OriginalError, InitialError, errorTaming, stackFil
   return tamedMethods3.getStackString;
 };
 
-// ../ocapnweb/node_modules/ses/src/error/tame-error-constructor.js
+// node_modules/ses/src/error/tame-error-constructor.js
 var stackDesc = getOwnPropertyDescriptor(FERAL_ERROR.prototype, "stack");
 var stackGetter = stackDesc && stackDesc.get;
 var tamedMethods2 = {
@@ -15668,7 +15668,7 @@ function tameErrorConstructor(errorTaming = "safe", stackFiltering = "concise") 
   };
 }
 
-// ../ocapnweb/node_modules/ses/src/module-load.js
+// node_modules/ses/src/module-load.js
 var noop = () => {
 };
 var asyncTrampoline = async (generatorFunc, args, errorWrapper) => {
@@ -16115,7 +16115,7 @@ var loadNow = (compartmentPrivateFields, moduleAliases2, compartment, moduleSpec
   });
 };
 
-// ../ocapnweb/node_modules/ses/src/module-proxy.js
+// node_modules/ses/src/module-proxy.js
 var { quote: q4 } = assert2;
 var deferExports = () => {
   let active = false;
@@ -16236,7 +16236,7 @@ var getDeferredExports = (compartment, compartmentPrivateFields, moduleAliases2,
   return mapGet(deferredExports, specifier);
 };
 
-// ../ocapnweb/node_modules/ses/src/compartment-evaluate.js
+// node_modules/ses/src/compartment-evaluate.js
 var provideCompartmentEvaluator = (compartmentFields, options) => {
   const { sloppyGlobalsMode = false, __moduleShimLexicals__ = void 0 } = options;
   let safeEvaluate;
@@ -16292,7 +16292,7 @@ var compartmentEvaluate = (compartmentFields, source, options) => {
   });
 };
 
-// ../ocapnweb/node_modules/ses/src/module-instance.js
+// node_modules/ses/src/module-instance.js
 var { quote: q5 } = assert2;
 var makeVirtualModuleInstance = (compartmentPrivateFields, moduleSource, compartment, moduleAliases2, moduleSpecifier, resolvedImports) => {
   const { exportsProxy, exportsTarget, activate } = getDeferredExports(
@@ -16622,7 +16622,7 @@ var makeModuleInstance = (privateFields2, moduleAliases2, moduleRecord, imported
   });
 };
 
-// ../ocapnweb/node_modules/ses/src/module-link.js
+// node_modules/ses/src/module-link.js
 var { Fail: Fail7, quote: q6 } = assert2;
 var link = (compartmentPrivateFields, moduleAliases2, compartment, moduleSpecifier) => {
   const { name: compartmentName, moduleRecords } = weakmapGet(
@@ -16718,7 +16718,7 @@ var instantiate = (compartmentPrivateFields, moduleAliases2, moduleRecord) => {
   return moduleInstance;
 };
 
-// ../ocapnweb/node_modules/ses/src/compartment.js
+// node_modules/ses/src/compartment.js
 var moduleAliases = new WeakMap2();
 var privateFields = new WeakMap2();
 var InertCompartment = function Compartment(_endowments = {}, _modules = {}, _options = {}) {
@@ -16982,7 +16982,7 @@ var makeCompartmentConstructor = (targetMakeCompartmentConstructor, intrinsics, 
   return Compartment2;
 };
 
-// ../ocapnweb/node_modules/ses/src/get-anonymous-intrinsics.js
+// node_modules/ses/src/get-anonymous-intrinsics.js
 function getConstructorOf(obj) {
   return getPrototypeOf(obj).constructor;
 }
@@ -17075,7 +17075,7 @@ var getAnonymousIntrinsics = () => {
   return intrinsics;
 };
 
-// ../ocapnweb/node_modules/ses/src/tame-harden.js
+// node_modules/ses/src/tame-harden.js
 var tameHarden = (safeHarden2, hardenTaming) => {
   if (hardenTaming === "safe") {
     return safeHarden2;
@@ -17093,7 +17093,7 @@ var tameHarden = (safeHarden2, hardenTaming) => {
 };
 freeze2(tameHarden);
 
-// ../ocapnweb/node_modules/ses/src/tame-symbol-constructor.js
+// node_modules/ses/src/tame-symbol-constructor.js
 var tameSymbolConstructor = () => {
   const OriginalSymbol = Symbol2;
   const SymbolPrototype = OriginalSymbol.prototype;
@@ -17117,7 +17117,7 @@ var tameSymbolConstructor = () => {
   return { "%SharedSymbol%": SharedSymbol };
 };
 
-// ../ocapnweb/node_modules/ses/src/tame-faux-data-properties.js
+// node_modules/ses/src/tame-faux-data-properties.js
 var throws = (thunk) => {
   try {
     thunk();
@@ -17185,7 +17185,7 @@ var tameFauxDataProperties = (intrinsics) => {
   );
 };
 
-// ../ocapnweb/node_modules/ses/src/tame-regenerator-runtime.js
+// node_modules/ses/src/tame-regenerator-runtime.js
 var tameRegeneratorRuntime = () => {
   const iter = iteratorPrototype[iteratorSymbol];
   defineProperty(iteratorPrototype, iteratorSymbol, {
@@ -17208,7 +17208,7 @@ var tameRegeneratorRuntime = () => {
   });
 };
 
-// ../ocapnweb/node_modules/ses/src/shim-arraybuffer-transfer.js
+// node_modules/ses/src/shim-arraybuffer-transfer.js
 var shimArrayBufferTransfer = () => {
   if (typeof arrayBufferPrototype.transfer === "function") {
     return {};
@@ -17253,7 +17253,7 @@ var shimArrayBufferTransfer = () => {
   return {};
 };
 
-// ../ocapnweb/node_modules/ses/src/reporting.js
+// node_modules/ses/src/reporting.js
 var consoleReporter = {
   warn(...args) {
     universalThis.console.warn(...args);
@@ -17350,7 +17350,7 @@ var reportInGroup = (groupLabel, console2, callback) => {
   }
 };
 
-// ../ocapnweb/node_modules/ses/src/lockdown.js
+// node_modules/ses/src/lockdown.js
 var { Fail: Fail8, details: X, quote: q7 } = assert2;
 var priorRepairIntrinsics;
 var priorHardenIntrinsics;
@@ -17651,7 +17651,7 @@ var repairIntrinsics = (options = {}) => {
   return hardenIntrinsics;
 };
 
-// ../ocapnweb/node_modules/ses/src/lockdown-shim.js
+// node_modules/ses/src/lockdown-shim.js
 universalThis.lockdown = (options) => {
   const hardenIntrinsics = repairIntrinsics(options);
   universalThis.harden = hardenIntrinsics();
@@ -17663,7 +17663,7 @@ universalThis.repairIntrinsics = (options) => {
   };
 };
 
-// ../ocapnweb/node_modules/ses/src/compartment-shim.js
+// node_modules/ses/src/compartment-shim.js
 var markVirtualizedNativeFunction2 = tameFunctionToString();
 var muteReporter = chooseReporter("none");
 universalThis.Compartment = makeCompartmentConstructor(
@@ -17678,17 +17678,17 @@ universalThis.Compartment = makeCompartmentConstructor(
   }
 );
 
-// ../ocapnweb/node_modules/ses/src/assert-shim.js
+// node_modules/ses/src/assert-shim.js
 universalThis.assert = makeAssert(void 0, true);
 
-// ../ocapnweb/node_modules/ses/src/console-shim.js
+// node_modules/ses/src/console-shim.js
 var makeCausalConsoleFromLoggerForSesAva = defineCausalConsoleFromLogger(loggedErrorHandler);
 var MAKE_CAUSAL_CONSOLE_FROM_LOGGER_KEY_FOR_SES_AVA = symbolFor(
   "MAKE_CAUSAL_CONSOLE_FROM_LOGGER_KEY_FOR_SES_AVA"
 );
 universalThis[MAKE_CAUSAL_CONSOLE_FROM_LOGGER_KEY_FOR_SES_AVA] = makeCausalConsoleFromLoggerForSesAva;
 
-// ../ocapnweb/node_modules/@endo/harden/make-hardener.js
+// node_modules/@endo/harden/make-hardener.js
 var {
   Array: Array4,
   JSON: JSON4,
@@ -17913,7 +17913,7 @@ var makeHardener2 = ({ traversePrototypes = false } = {}) => {
   return harden3;
 };
 
-// ../ocapnweb/node_modules/@endo/harden/make-selector.js
+// node_modules/@endo/harden/make-selector.js
 var symbolForHarden = /* @__PURE__ */ Symbol.for("harden");
 var makeHardenerSelector = (makeHardener3) => {
   const selectHarden = () => {
@@ -17950,13 +17950,13 @@ var makeHardenerSelector = (makeHardener3) => {
   return harden3;
 };
 
-// ../ocapnweb/node_modules/@endo/harden/index.js
+// node_modules/@endo/harden/index.js
 var harden2 = makeHardenerSelector(
   () => makeHardener2({ traversePrototypes: false })
 );
 var harden_default = harden2;
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/track-turns.js
+// node_modules/@endo/eventual-send/src/track-turns.js
 var hiddenPriorError;
 var hiddenCurrentTurn = 0;
 var hiddenCurrentEvent = 0;
@@ -18018,7 +18018,7 @@ var trackTurns = (funcs) => {
   );
 };
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/message-breakpoints.js
+// node_modules/@endo/eventual-send/src/message-breakpoints.js
 var { quote: q8, Fail: Fail9 } = assert;
 var { hasOwn: hasOwn3, freeze: freeze8, entries: entries4 } = Object;
 var isJSONRecord = (val) => typeof val === "object" && val !== null && !Array.isArray(val);
@@ -18099,7 +18099,7 @@ var makeMessageBreakpointTester = (optionName) => {
 };
 freeze8(makeMessageBreakpointTester);
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/local.js
+// node_modules/@endo/eventual-send/src/local.js
 var { details: X2, quote: q9, Fail: Fail10 } = assert;
 var { getOwnPropertyDescriptors: getOwnPropertyDescriptors4, getPrototypeOf: getPrototypeOf4, freeze: freeze9 } = Object;
 var { apply: apply5, ownKeys: ownKeys4 } = Reflect;
@@ -18184,7 +18184,7 @@ var localApplyMethod = (recipient, methodName, args) => {
 };
 var localGet = (t, key) => t[key];
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/postponed.js
+// node_modules/@endo/eventual-send/src/postponed.js
 var makePostponedHandler = (HandledPromise2) => {
   let donePostponing;
   const interlockP = new Promise((resolve) => {
@@ -18211,7 +18211,7 @@ var makePostponedHandler = (HandledPromise2) => {
   return [postponedHandler, donePostponing];
 };
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/handled-promise.js
+// node_modules/@endo/eventual-send/src/handled-promise.js
 var { Fail: Fail11, details: X3, quote: q10, note: annotateError } = assert;
 var {
   create: create2,
@@ -18571,12 +18571,12 @@ var makeHandledPromise = () => {
   return HandledPromise2;
 };
 
-// ../ocapnweb/node_modules/@endo/eventual-send/shim.js
+// node_modules/@endo/eventual-send/shim.js
 if (typeof globalThis.HandledPromise === "undefined") {
   globalThis.HandledPromise = makeHandledPromise();
 }
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/E.js
+// node_modules/@endo/eventual-send/src/E.js
 var { details: X4, quote: q11, Fail: Fail12, error: makeError2 } = assert;
 var { assign: assign2, freeze: freeze11 } = Object;
 var onSend = makeMessageBreakpointTester("ENDO_SEND_BREAKPOINTS");
@@ -18756,11 +18756,11 @@ var makeE = (HandledPromise2) => {
 };
 var E_default = makeE;
 
-// ../ocapnweb/node_modules/@endo/eventual-send/src/no-shim.js
+// node_modules/@endo/eventual-send/src/no-shim.js
 var hp = HandledPromise;
 var E = E_default(hp);
 
-// ../ocapnweb/node_modules/@endo/errors/index.js
+// node_modules/@endo/errors/index.js
 var { defineProperty: defineProperty4 } = Object;
 var globalAssert = globalThis.assert;
 if (globalAssert === void 0) {
@@ -18824,7 +18824,7 @@ var hideAndHardenFunction = (func) => {
   return harden_default(func);
 };
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/passStyle-helpers.js
+// node_modules/@endo/pass-style/src/passStyle-helpers.js
 var { isArray: isArray2 } = Array;
 var { prototype: functionPrototype3 } = Function;
 var {
@@ -18916,7 +18916,7 @@ var confirmFunctionTagRecord = makeConfirmTagRecord(
 );
 harden_default(confirmFunctionTagRecord);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/remotable.js
+// node_modules/@endo/pass-style/src/remotable.js
 var canBeMethod = (func) => typeof func === "function" && !(PASS_STYLE in func);
 harden_default(canBeMethod);
 var canBeMethodName = (key) => (
@@ -19049,7 +19049,7 @@ var RemotableHelper = harden_default({
   every: (_passable, _fn) => true
 });
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/make-far.js
+// node_modules/@endo/pass-style/src/make-far.js
 var { prototype: functionPrototype4 } = Function;
 var {
   getPrototypeOf: getPrototypeOf8,
@@ -19137,7 +19137,7 @@ var ToFarFunction = (farName, func) => {
 };
 harden_default(ToFarFunction);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/iter-helpers.js
+// node_modules/@endo/pass-style/src/iter-helpers.js
 var mapIterable = (baseIterable, func) => (
   /** @type {Iterable<U>} */
   Far("mapped iterable", {
@@ -19175,7 +19175,7 @@ var filterIterable = (baseIterable, pred) => (
 );
 harden_default(filterIterable);
 
-// ../ocapnweb/node_modules/@endo/harden/is-noop.js
+// node_modules/@endo/harden/is-noop.js
 var { getOwnPropertyDescriptor: getOwnPropertyDescriptor6 } = Object;
 var memo = /* @__PURE__ */ new WeakMap();
 var hardenIsNoop = (harden3) => {
@@ -19189,7 +19189,7 @@ var hardenIsNoop = (harden3) => {
 };
 var is_noop_default = hardenIsNoop;
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/error.js
+// node_modules/@endo/pass-style/src/error.js
 var {
   defineProperty: defineProperty5,
   getPrototypeOf: getPrototypeOf9,
@@ -19346,7 +19346,7 @@ var ErrorHelper = harden_default({
   assertRestValid: (candidate, passStyleOfRecur) => confirmRecursivelyPassableError(candidate, passStyleOfRecur, Fail13)
 });
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/symbol.js
+// node_modules/@endo/pass-style/src/symbol.js
 var { ownKeys: ownKeys7 } = Reflect;
 var wellKnownSymbolNames = new Map(
   ownKeys7(Symbol).filter(
@@ -19394,7 +19394,7 @@ var passableSymbolForName = (name) => {
 };
 harden_default(passableSymbolForName);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/string.js
+// node_modules/@endo/pass-style/src/string.js
 var hasWellFormedStringMethod = !!String.prototype.isWellFormed;
 var isWellFormedString = hasWellFormedStringMethod ? (str) => typeof str === "string" && str.isWellFormed() : (str) => {
   if (typeof str !== "string") {
@@ -19425,7 +19425,7 @@ var assertPassableString = (str) => {
 };
 hideAndHardenFunction(assertPassableString);
 
-// ../ocapnweb/node_modules/@endo/promise-kit/src/promise-executor-kit.js
+// node_modules/@endo/promise-kit/src/promise-executor-kit.js
 var makeReleasingExecutorKit = () => {
   let internalResolve;
   let internalReject;
@@ -19456,7 +19456,7 @@ var makeReleasingExecutorKit = () => {
 };
 harden_default(makeReleasingExecutorKit);
 
-// ../ocapnweb/node_modules/@endo/promise-kit/src/memo-race.js
+// node_modules/@endo/promise-kit/src/memo-race.js
 var isPrimitive5 = (val) => !val || typeof val !== "object" && typeof val !== "function";
 var knownPromises = /* @__PURE__ */ new WeakMap();
 var markSettled = (record) => {
@@ -19535,13 +19535,13 @@ var { race } = {
   }
 };
 
-// ../ocapnweb/node_modules/@endo/promise-kit/src/is-promise.js
+// node_modules/@endo/promise-kit/src/is-promise.js
 function isPromise(maybePromise) {
   return Promise.resolve(maybePromise) === maybePromise;
 }
 harden_default(isPromise);
 
-// ../ocapnweb/node_modules/@endo/promise-kit/index.js
+// node_modules/@endo/promise-kit/index.js
 var BestPipelinablePromise = globalThis.HandledPromise || Promise;
 function makePromiseKit() {
   const { resolve, reject, executor } = makeReleasingExecutorKit();
@@ -19554,7 +19554,7 @@ function racePromises(values5) {
 }
 harden_default(racePromises);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/copyArray.js
+// node_modules/@endo/pass-style/src/copyArray.js
 var { getPrototypeOf: getPrototypeOf10 } = Object;
 var { ownKeys: ownKeys8 } = Reflect;
 var { isArray: isArray4, prototype: arrayPrototype3 } = Array;
@@ -19576,7 +19576,7 @@ var CopyArrayHelper = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/byteArray.js
+// node_modules/@endo/pass-style/src/byteArray.js
 var { getPrototypeOf: getPrototypeOf11, getOwnPropertyDescriptor: getOwnPropertyDescriptor8 } = Object;
 var { ownKeys: ownKeys9, apply: apply9 } = Reflect;
 var { prototype: arrayBufferPrototype4 } = ArrayBuffer;
@@ -19611,7 +19611,7 @@ var ByteArrayHelper = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/copyRecord.js
+// node_modules/@endo/pass-style/src/copyRecord.js
 var { ownKeys: ownKeys10 } = Reflect;
 var { getPrototypeOf: getPrototypeOf12, prototype: objectPrototype6 } = Object;
 var confirmObjectPrototype = (candidate, reject) => {
@@ -19638,7 +19638,7 @@ var CopyRecordHelper = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/tagged.js
+// node_modules/@endo/pass-style/src/tagged.js
 var { ownKeys: ownKeys11 } = Reflect;
 var { getOwnPropertyDescriptors: getOwnPropertyDescriptors8 } = Object;
 var TaggedHelper = harden_default({
@@ -19675,7 +19675,7 @@ var TaggedHelper = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/safe-promise.js
+// node_modules/@endo/pass-style/src/safe-promise.js
 var { isFrozen: isFrozen6, getPrototypeOf: getPrototypeOf13, getOwnPropertyDescriptor: getOwnPropertyDescriptor9, hasOwn: hasOwn7 } = Object;
 var { ownKeys: ownKeys12 } = Reflect;
 var { toStringTag } = Symbol;
@@ -19730,7 +19730,7 @@ hideAndHardenFunction(isSafePromise);
 var assertSafePromise = (pr) => confirmSafePromise(pr, Fail13);
 hideAndHardenFunction(assertSafePromise);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/passStyleOf.js
+// node_modules/@endo/pass-style/src/passStyleOf.js
 var { ownKeys: ownKeys13 } = Reflect;
 var { isFrozen: isFrozen7, getOwnPropertyDescriptors: getOwnPropertyDescriptors9, values: values3 } = Object;
 var makeHelperTable = (passStyleHelpers) => {
@@ -19965,7 +19965,7 @@ var toThrowable = (specimen) => {
 };
 harden_default(toThrowable);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/makeTagged.js
+// node_modules/@endo/pass-style/src/makeTagged.js
 var { create: create4, prototype: objectPrototype7 } = Object;
 var makeTagged = (tag, payload) => {
   typeof tag === "string" || Fail13`The tag of a tagged record must be a string: ${tag}`;
@@ -19980,7 +19980,7 @@ var makeTagged = (tag, payload) => {
 };
 harden_default(makeTagged);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/typeGuards.js
+// node_modules/@endo/pass-style/src/typeGuards.js
 var isCopyArray = (arr) => passStyleOf(arr) === "copyArray";
 hideAndHardenFunction(isCopyArray);
 var isByteArray = (arr) => passStyleOf(arr) === "byteArray";
@@ -20047,7 +20047,7 @@ var assertAtom = (val) => {
 };
 hideAndHardenFunction(assertAtom);
 
-// ../ocapnweb/node_modules/@endo/pass-style/src/deeplyFulfilled.js
+// node_modules/@endo/pass-style/src/deeplyFulfilled.js
 var { ownKeys: ownKeys14 } = Reflect;
 var { fromEntries: fromEntries3 } = Object;
 var deeplyFulfilled = async (val) => {
@@ -20133,7 +20133,7 @@ var deeplyFulfilled = async (val) => {
 };
 harden_default(deeplyFulfilled);
 
-// ../ocapnweb/src/ref.js
+// node_modules/ocapnweb/src/ref.js
 var targets = /* @__PURE__ */ new WeakMap();
 var proxies = /* @__PURE__ */ new WeakMap();
 var exported = /* @__PURE__ */ new WeakMap();
@@ -20355,18 +20355,18 @@ var unwrap = (r) => {
   return targets.get(r)();
 };
 
-// ../ocapnweb/node_modules/@endo/bytes/src/from-string.js
+// node_modules/@endo/bytes/src/from-string.js
 var textEncoder = new TextEncoder();
 var bytesFromText = (s) => textEncoder.encode(s);
 harden_default(bytesFromText);
 
-// ../ocapnweb/node_modules/@endo/bytes/src/from-immutable.js
+// node_modules/@endo/bytes/src/from-immutable.js
 var bytesFromImmutable = (buffer) => {
   return new Uint8Array(buffer.slice(0));
 };
 harden_default(bytesFromImmutable);
 
-// ../ocapnweb/node_modules/@endo/bytes/src/to-immutable.js
+// node_modules/@endo/bytes/src/to-immutable.js
 var bytesToImmutable = (view) => {
   const buffer = (
     /** @type {ArrayBuffer} */
@@ -20380,7 +20380,7 @@ var bytesToImmutable = (view) => {
 };
 harden_default(bytesToImmutable);
 
-// ../ocapnweb/node_modules/@endo/hex/src/encode.js
+// node_modules/@endo/hex/src/encode.js
 var { apply: apply10 } = Reflect;
 var hexAlphabet = "0123456789abcdef";
 var jsEncodeHex = (bytes) => {
@@ -20405,7 +20405,7 @@ var nativeToHex2 = typeof toHex2 === "function" ? (
 var encodeHex = nativeToHex2 !== void 0 ? (bytes) => apply10(nativeToHex2, bytes, []) : jsEncodeHex;
 harden_default(encodeHex);
 
-// ../ocapnweb/node_modules/@endo/hex/src/decode.js
+// node_modules/@endo/hex/src/decode.js
 var { apply: apply11 } = Reflect;
 var jsDecodeHex = (string, name = "<unknown>") => {
   if (string.length % 2 !== 0) {
@@ -20459,7 +20459,7 @@ var decodeHex = nativeFromHex !== void 0 ? (string, name = "<unknown>") => {
 } : jsDecodeHex;
 harden_default(decodeHex);
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/util.js
+// node_modules/@endo/ocapn/src/client/util.js
 var toHex3 = (value) => {
   return encodeHex(bytesFromImmutable(value));
 };
@@ -20487,7 +20487,7 @@ var swissnumFromBytes = (bytes) => {
   return bytesToImmutable(bytes);
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/sturdyrefs.js
+// node_modules/@endo/ocapn/src/client/sturdyrefs.js
 var sturdyRefDetails = /* @__PURE__ */ new WeakMap();
 var isSturdyRef = (value) => {
   return sturdyRefDetails.has(value);
@@ -20547,7 +20547,7 @@ var makeSturdyRefTracker = (swissnumTable) => {
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/ocapn-pass-style.js
+// node_modules/@endo/ocapn/src/codecs/ocapn-pass-style.js
 var ocapnPassStyleOf = (value) => {
   if (isSturdyRef(value)) {
     return "sturdyref";
@@ -20573,7 +20573,7 @@ var ocapnPassStyleOf = (value) => {
   }
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/codec.js
+// node_modules/@endo/ocapn/src/syrup/codec.js
 var labelTextDecoder = new TextDecoder("utf-8", { fatal: true });
 var decodeBytestringLabel = (buffer) => labelTextDecoder.decode(bytesFromImmutable(buffer));
 var { freeze: freeze13 } = Object;
@@ -21034,7 +21034,7 @@ var makeRecordUnionCodec = (codecName, recordTypes) => {
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/util.js
+// node_modules/@endo/ocapn/src/codecs/util.js
 var { freeze: freeze14 } = Object;
 var makeOcapnRecordCodecFromDefinition = (codecName, label, definition) => {
   return makeRecordCodecFromDefinition(
@@ -21120,7 +21120,7 @@ var makeValueInfoRecordUnionCodec = (codecName, referenceKit, readRecordTypes, w
   });
 };
 
-// ../ocapnweb/node_modules/@endo/nat/src/index.js
+// node_modules/@endo/nat/src/index.js
 var ZERO_N = BigInt(0);
 var ONE_N = BigInt(1);
 var { freeze: freeze15 } = Object;
@@ -21156,7 +21156,7 @@ var Nat = (allegedNum) => {
 };
 freeze15(Nat);
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/subtypes.js
+// node_modules/@endo/ocapn/src/codecs/subtypes.js
 var quote4 = JSON.stringify;
 var PositiveIntegerCodec = makeCodec("PositiveInteger", {
   write: (value, syrupWriter) => {
@@ -21279,7 +21279,7 @@ var makeStructCodecForValues = (codecName, getValuesCodec) => {
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/buffer-writer.js
+// node_modules/@endo/ocapn/src/syrup/buffer-writer.js
 var textEncoder2 = new TextEncoder();
 var assertNatNumber = (n) => {
   if (Number.isSafeInteger(n) && /** @type {number} */
@@ -21463,7 +21463,7 @@ var BufferWriter = class {
   }
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/encode.js
+// node_modules/@endo/ocapn/src/syrup/encode.js
 var quote5 = JSON.stringify;
 var textEncoder3 = new TextEncoder();
 var defaultCapacity = 256;
@@ -21619,7 +21619,7 @@ function makeSyrupWriter(options = {}) {
   return new SyrupWriter(bufferWriter, writerOptions);
 }
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/components.js
+// node_modules/@endo/ocapn/src/codecs/components.js
 var OcapnPeerHintsCodec = makeStructCodecForValues(
   "OcapnPeerHints",
   () => StringCodec
@@ -21714,7 +21714,7 @@ var serializeOcapnPublicKeyDescriptor = (publicKeyDescriptor) => {
   return syrupWriter.getBytes();
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/operations.js
+// node_modules/@endo/ocapn/src/codecs/operations.js
 var OpStartSessionCodec = makeOcapnRecordCodecFromDefinition(
   "OpStartSession",
   "op:start-session",
@@ -21866,7 +21866,7 @@ var makeOcapnOperationsCodecs = (descCodecs, passableCodecs) => {
 // src/node-crypto-shim.js
 var randomBytes2 = (size) => crypto.getRandomValues(new Uint8Array(size));
 
-// ../ocapnweb/node_modules/@endo/bytes/src/concat.js
+// node_modules/@endo/bytes/src/concat.js
 var concatBytes2 = (chunks) => {
   let totalLength = 0;
   for (const chunk of chunks) {
@@ -21882,10 +21882,10 @@ var concatBytes2 = (chunks) => {
 };
 harden_default(concatBytes2);
 
-// ../ocapnweb/node_modules/@noble/curves/node_modules/@noble/hashes/esm/crypto.js
+// node_modules/@noble/curves/node_modules/@noble/hashes/esm/crypto.js
 var crypto2 = typeof globalThis === "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
 
-// ../ocapnweb/node_modules/@noble/curves/node_modules/@noble/hashes/esm/utils.js
+// node_modules/@noble/curves/node_modules/@noble/hashes/esm/utils.js
 function isBytes2(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -22012,7 +22012,7 @@ function randomBytes3(bytesLength = 32) {
   throw new Error("crypto.getRandomValues must be defined");
 }
 
-// ../ocapnweb/node_modules/@noble/curves/node_modules/@noble/hashes/esm/_md.js
+// node_modules/@noble/curves/node_modules/@noble/hashes/esm/_md.js
 function setBigUint642(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -22134,7 +22134,7 @@ var SHA512_IV = /* @__PURE__ */ Uint32Array.from([
   327033209
 ]);
 
-// ../ocapnweb/node_modules/@noble/curves/node_modules/@noble/hashes/esm/_u64.js
+// node_modules/@noble/curves/node_modules/@noble/hashes/esm/_u64.js
 var U32_MASK64 = /* @__PURE__ */ BigInt(2 ** 32 - 1);
 var _32n = /* @__PURE__ */ BigInt(32);
 function fromBig(n, le = false) {
@@ -22169,7 +22169,7 @@ var add4H = (low, Ah, Bh, Ch, Dh) => Ah + Bh + Ch + Dh + (low / 2 ** 32 | 0) | 0
 var add5L = (Al, Bl, Cl, Dl, El) => (Al >>> 0) + (Bl >>> 0) + (Cl >>> 0) + (Dl >>> 0) + (El >>> 0);
 var add5H = (low, Ah, Bh, Ch, Dh, Eh) => Ah + Bh + Ch + Dh + Eh + (low / 2 ** 32 | 0) | 0;
 
-// ../ocapnweb/node_modules/@noble/curves/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/@noble/curves/node_modules/@noble/hashes/esm/sha2.js
 var K512 = /* @__PURE__ */ (() => split([
   "0x428a2f98d728ae22",
   "0x7137449123ef65cd",
@@ -22369,7 +22369,7 @@ var SHA512 = class extends HashMD {
 };
 var sha512 = /* @__PURE__ */ createHasher(() => new SHA512());
 
-// ../ocapnweb/node_modules/@noble/curves/esm/utils.js
+// node_modules/@noble/curves/esm/utils.js
 var _0n = /* @__PURE__ */ BigInt(0);
 var _1n = /* @__PURE__ */ BigInt(1);
 function _abool2(value, title = "") {
@@ -22482,7 +22482,7 @@ function memoized(fn2) {
   };
 }
 
-// ../ocapnweb/node_modules/@noble/curves/esm/abstract/modular.js
+// node_modules/@noble/curves/esm/abstract/modular.js
 var _0n2 = BigInt(0);
 var _1n2 = BigInt(1);
 var _2n = /* @__PURE__ */ BigInt(2);
@@ -22808,7 +22808,7 @@ function Field(ORDER, bitLenOrOpts, isLE = false, opts = {}) {
   return Object.freeze(f);
 }
 
-// ../ocapnweb/node_modules/@noble/curves/esm/abstract/curve.js
+// node_modules/@noble/curves/esm/abstract/curve.js
 var _0n3 = BigInt(0);
 var _1n3 = BigInt(1);
 function negateCt(condition, item) {
@@ -23071,7 +23071,7 @@ function _createCurveFields(type, CURVE, curveOpts = {}, FpFnLE) {
   return { CURVE, Fp: Fp2, Fn: Fn2 };
 }
 
-// ../ocapnweb/node_modules/@noble/curves/esm/abstract/edwards.js
+// node_modules/@noble/curves/esm/abstract/edwards.js
 var _0n4 = BigInt(0);
 var _1n4 = BigInt(1);
 var _2n2 = BigInt(2);
@@ -23622,7 +23622,7 @@ function twistedEdwards(c) {
   return _eddsa_new_output_to_legacy(c, EDDSA);
 }
 
-// ../ocapnweb/node_modules/@noble/curves/esm/ed25519.js
+// node_modules/@noble/curves/esm/ed25519.js
 var _0n5 = /* @__PURE__ */ BigInt(0);
 var _1n5 = BigInt(1);
 var _2n3 = BigInt(2);
@@ -23845,7 +23845,7 @@ _RistrettoPoint.ZERO = /* @__PURE__ */ (() => new _RistrettoPoint(ed25519.Point.
 _RistrettoPoint.Fp = /* @__PURE__ */ (() => Fp)();
 _RistrettoPoint.Fn = /* @__PURE__ */ (() => Fn)();
 
-// ../ocapnweb/node_modules/@noble/hashes/esm/utils.js
+// node_modules/@noble/hashes/esm/utils.js
 function isBytes3(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -23901,7 +23901,7 @@ function createHasher2(hashCons) {
   return hashC;
 }
 
-// ../ocapnweb/node_modules/@noble/hashes/esm/_md.js
+// node_modules/@noble/hashes/esm/_md.js
 function setBigUint643(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -24021,7 +24021,7 @@ var SHA256_IV2 = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// ../ocapnweb/node_modules/@noble/hashes/esm/sha2.js
+// node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -24161,7 +24161,7 @@ var SHA256 = class extends HashMD2 {
 };
 var sha2562 = /* @__PURE__ */ createHasher2(() => new SHA256());
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/compare.js
+// node_modules/@endo/ocapn/src/syrup/compare.js
 function compareUint8Arrays(left, right, leftStart = 0, leftEnd = left.length, rightStart = 0, rightEnd = right.length) {
   if (!(left instanceof Uint8Array)) {
     throw Error(`Left is not a Uint8Array: ${left}`);
@@ -24197,7 +24197,7 @@ var compareImmutableArrayBuffers = (left, right) => {
   );
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/descriptors.js
+// node_modules/@endo/ocapn/src/codecs/descriptors.js
 var DescHandoffGiveCodec = makeOcapnRecordCodecFromDefinition(
   "DescHandoffGive",
   "desc:handoff-give",
@@ -24500,7 +24500,7 @@ var serializeHandoffReceive = (handoffReceive) => {
   return bytesToImmutable(syrupWriter.getBytes());
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/cryptography.js
+// node_modules/@endo/ocapn/src/cryptography.js
 var textEncoder4 = new TextEncoder();
 var sessionIdHashPrefixBytes = textEncoder4.encode("prot0");
 var ocapNSignatureToBytes = (sig) => {
@@ -24641,7 +24641,7 @@ var randomGiftId = () => {
   return bytesToImmutable(randomBytes2(16));
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/grant-tracker.js
+// node_modules/@endo/ocapn/src/client/grant-tracker.js
 var makeGrantDetails = (location, slot, type = "handoff", swissNum = void 0) => {
   if (type !== "handoff" && type !== "sturdy-ref") {
     throw Error(`Invalid grant type: ${type}`);
@@ -24681,7 +24681,7 @@ var makeGrantTracker = () => {
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/buffer-reader.js
+// node_modules/@endo/ocapn/src/syrup/buffer-reader.js
 var q13 = JSON.stringify;
 var BufferReader = class _BufferReader {
   /** @type {BufferReaderState} */
@@ -24975,7 +24975,7 @@ var BufferReader = class _BufferReader {
   }
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/decode.js
+// node_modules/@endo/ocapn/src/syrup/decode.js
 var MINUS = "-".charCodeAt(0);
 var PLUS = "+".charCodeAt(0);
 var ZERO = "0".charCodeAt(0);
@@ -25340,7 +25340,7 @@ var makeSyrupReader = (bytes, options = {}) => {
   return syrupReader;
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/syrup/js-representation.js
+// node_modules/@endo/ocapn/src/syrup/js-representation.js
 var { freeze: freeze17, defineProperty: defineProperty6 } = Object;
 var { ownKeys: ownKeys15 } = Reflect;
 var quote7 = JSON.stringify;
@@ -25557,7 +25557,7 @@ function decodeSyrup(bytes, options = {}) {
   return AnyCodec.read(syrupReader);
 }
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/handshake.js
+// node_modules/@endo/ocapn/src/client/handshake.js
 var sendHandshake = (connection, selfIdentity, captpVersion) => {
   const { keyPair, location, locationSignature } = selfIdentity;
   const opStartSession = {
@@ -25751,7 +25751,7 @@ var handleHandshakeMessageData = (logger, sessionManager, connection, getSelfIde
   }
 };
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/passStyle-helpers.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/passStyle-helpers.js
 var { isArray: isArray5 } = Array;
 var { prototype: functionPrototype5 } = Function;
 var {
@@ -25843,7 +25843,7 @@ var confirmFunctionTagRecord2 = makeConfirmTagRecord2(
 );
 harden_default(confirmFunctionTagRecord2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/remotable.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/remotable.js
 var canBeMethod2 = (func) => typeof func === "function" && !(PASS_STYLE2 in func);
 harden_default(canBeMethod2);
 var canBeMethodName2 = (key) => (
@@ -25976,7 +25976,7 @@ var RemotableHelper2 = harden_default({
   every: (_passable, _fn) => true
 });
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/make-far.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/make-far.js
 var { prototype: functionPrototype6 } = Function;
 var {
   getPrototypeOf: getPrototypeOf16,
@@ -26064,7 +26064,7 @@ var ToFarFunction2 = (farName, func) => {
 };
 harden_default(ToFarFunction2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/iter-helpers.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/iter-helpers.js
 var mapIterable2 = (baseIterable, func) => (
   /** @type {Iterable<U>} */
   Far2("mapped iterable", {
@@ -26102,7 +26102,7 @@ var filterIterable2 = (baseIterable, pred) => (
 );
 harden_default(filterIterable2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/error.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/error.js
 var {
   defineProperty: defineProperty7,
   getPrototypeOf: getPrototypeOf17,
@@ -26259,7 +26259,7 @@ var ErrorHelper2 = harden_default({
   assertRestValid: (candidate, passStyleOfRecur) => confirmRecursivelyPassableError2(candidate, passStyleOfRecur, Fail13)
 });
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/symbol.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/symbol.js
 var { ownKeys: ownKeys17 } = Reflect;
 var wellKnownSymbolNames2 = new Map(
   ownKeys17(Symbol).filter(
@@ -26307,7 +26307,7 @@ var passableSymbolForName2 = (name) => {
 };
 harden_default(passableSymbolForName2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/string.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/string.js
 var hasWellFormedStringMethod2 = !!String.prototype.isWellFormed;
 var isWellFormedString2 = hasWellFormedStringMethod2 ? (str) => typeof str === "string" && str.isWellFormed() : (str) => {
   if (typeof str !== "string") {
@@ -26338,7 +26338,7 @@ var assertPassableString2 = (str) => {
 };
 hideAndHardenFunction(assertPassableString2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/copyArray.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/copyArray.js
 var { getPrototypeOf: getPrototypeOf18 } = Object;
 var { ownKeys: ownKeys18 } = Reflect;
 var { isArray: isArray7, prototype: arrayPrototype4 } = Array;
@@ -26360,7 +26360,7 @@ var CopyArrayHelper2 = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/byteArray.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/byteArray.js
 var { getPrototypeOf: getPrototypeOf19, getOwnPropertyDescriptor: getOwnPropertyDescriptor12 } = Object;
 var { ownKeys: ownKeys19, apply: apply14 } = Reflect;
 var { prototype: arrayBufferPrototype5 } = ArrayBuffer;
@@ -26395,7 +26395,7 @@ var ByteArrayHelper2 = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/copyRecord.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/copyRecord.js
 var { ownKeys: ownKeys20 } = Reflect;
 var { getPrototypeOf: getPrototypeOf20, prototype: objectPrototype11 } = Object;
 var confirmObjectPrototype2 = (candidate, reject) => {
@@ -26422,7 +26422,7 @@ var CopyRecordHelper2 = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/tagged.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/tagged.js
 var { ownKeys: ownKeys21 } = Reflect;
 var { getOwnPropertyDescriptors: getOwnPropertyDescriptors12 } = Object;
 var TaggedHelper2 = harden_default({
@@ -26459,7 +26459,7 @@ var TaggedHelper2 = harden_default({
   }
 });
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/safe-promise.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/safe-promise.js
 var { isFrozen: isFrozen11, getPrototypeOf: getPrototypeOf21, getOwnPropertyDescriptor: getOwnPropertyDescriptor13, hasOwn: hasOwn11 } = Object;
 var { ownKeys: ownKeys22 } = Reflect;
 var { toStringTag: toStringTag2 } = Symbol;
@@ -26514,7 +26514,7 @@ hideAndHardenFunction(isSafePromise2);
 var assertSafePromise2 = (pr) => confirmSafePromise2(pr, Fail13);
 hideAndHardenFunction(assertSafePromise2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/passStyleOf.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/passStyleOf.js
 var { ownKeys: ownKeys23 } = Reflect;
 var { isFrozen: isFrozen12, getOwnPropertyDescriptors: getOwnPropertyDescriptors13, values: values4 } = Object;
 var makeHelperTable2 = (passStyleHelpers) => {
@@ -26749,7 +26749,7 @@ var toThrowable2 = (specimen) => {
 };
 harden_default(toThrowable2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/makeTagged.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/makeTagged.js
 var { create: create6, prototype: objectPrototype12 } = Object;
 var makeTagged2 = (tag, payload) => {
   typeof tag === "string" || Fail13`The tag of a tagged record must be a string: ${tag}`;
@@ -26764,7 +26764,7 @@ var makeTagged2 = (tag, payload) => {
 };
 harden_default(makeTagged2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/typeGuards.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/typeGuards.js
 var isCopyArray2 = (arr) => passStyleOf2(arr) === "copyArray";
 hideAndHardenFunction(isCopyArray2);
 var isByteArray2 = (arr) => passStyleOf2(arr) === "byteArray";
@@ -26831,7 +26831,7 @@ var assertAtom2 = (val) => {
 };
 hideAndHardenFunction(assertAtom2);
 
-// ../ocapnweb/node_modules/@endo/marshal/node_modules/@endo/pass-style/src/deeplyFulfilled.js
+// node_modules/@endo/marshal/node_modules/@endo/pass-style/src/deeplyFulfilled.js
 var { ownKeys: ownKeys24 } = Reflect;
 var { fromEntries: fromEntries4 } = Object;
 var deeplyFulfilled2 = async (val) => {
@@ -26917,7 +26917,7 @@ var deeplyFulfilled2 = async (val) => {
 };
 harden_default(deeplyFulfilled2);
 
-// ../ocapnweb/node_modules/@endo/marshal/src/encodeToCapData.js
+// node_modules/@endo/marshal/src/encodeToCapData.js
 var { ownKeys: ownKeys25 } = Reflect;
 var { isArray: isArray8 } = Array;
 var {
@@ -27166,7 +27166,7 @@ var makeDecodeFromCapData = (decodeOptions = {}) => {
   return harden_default(decodeFromCapData);
 };
 
-// ../ocapnweb/node_modules/@endo/common/object-map.js
+// node_modules/@endo/common/object-map.js
 var typedEntries = (
   /** @type {TypedEntries} */
   Object.entries
@@ -27203,7 +27203,7 @@ var objectExtendEach = (original, extendFn) => {
 };
 harden_default(objectExtendEach);
 
-// ../ocapnweb/node_modules/@endo/marshal/src/encodeToSmallcaps.js
+// node_modules/@endo/marshal/src/encodeToSmallcaps.js
 var { ownKeys: ownKeys26 } = Reflect;
 var { isArray: isArray9 } = Array;
 var { is: is3, entries: entries8, fromEntries: fromEntries6, hasOwn: hasOwn13 } = Object;
@@ -27469,7 +27469,7 @@ var makeDecodeFromSmallcaps = (decodeOptions = {}) => {
   return harden_default(decodeFromSmallcaps);
 };
 
-// ../ocapnweb/node_modules/@endo/marshal/src/marshal.js
+// node_modules/@endo/marshal/src/marshal.js
 var { defineProperties: defineProperties5, hasOwn: hasOwn14 } = Object;
 var { isArray: isArray10 } = Array;
 var { ownKeys: ownKeys27 } = Reflect;
@@ -27712,7 +27712,7 @@ var makeMarshal = (convertValToSlot = defaultValToSlotFn, convertSlotToVal = def
   });
 };
 
-// ../ocapnweb/node_modules/@endo/marshal/src/marshal-stringify.js
+// node_modules/@endo/marshal/src/marshal-stringify.js
 var { freeze: freeze20 } = Object;
 var doNotConvertValToSlot = (val) => Fail13`Marshal's stringify rejects presences and promises ${val}`;
 var doNotConvertSlotToVal = (slot, _iface) => Fail13`Marshal's parse must not encode any slots ${slot}`;
@@ -27751,7 +27751,7 @@ var parse2 = (str) => unserialize(
 );
 harden_default(parse2);
 
-// ../ocapnweb/node_modules/@endo/marshal/src/marshal-justin.js
+// node_modules/@endo/marshal/src/marshal-justin.js
 var { ownKeys: ownKeys28 } = Reflect;
 var { isArray: isArray11 } = Array;
 var { stringify: quote8 } = JSON;
@@ -28093,7 +28093,7 @@ harden_default(passableAsJustin);
 var qp = (payload) => `\`${passableAsJustin(harden_default(payload), true)}\``;
 harden_default(qp);
 
-// ../ocapnweb/node_modules/@endo/marshal/src/encodePassable.js
+// node_modules/@endo/marshal/src/encodePassable.js
 var { isArray: isArray12 } = Array;
 var { fromEntries: fromEntries7, is: is4 } = Object;
 var { ownKeys: ownKeys29 } = Reflect;
@@ -28613,7 +28613,7 @@ var passStylePrefixes = {
 Object.setPrototypeOf(passStylePrefixes, null);
 harden_default(passStylePrefixes);
 
-// ../ocapnweb/node_modules/@endo/memoize/src/memoize.js
+// node_modules/@endo/memoize/src/memoize.js
 var encapsulatedPumpkin = harden_default({});
 var memoize = (fn2) => {
   const memo2 = /* @__PURE__ */ new WeakMap();
@@ -28647,7 +28647,7 @@ var memoize = (fn2) => {
 };
 harden_default(memoize);
 
-// ../ocapnweb/node_modules/@endo/marshal/src/rankOrder.js
+// node_modules/@endo/marshal/src/rankOrder.js
 var { isNaN: NumberIsNaN } = Number;
 var { entries: entries9, fromEntries: fromEntries8, setPrototypeOf: setPrototypeOf5, is: is5 } = Object;
 var ENDO_RANK_STRINGS = getEnvironmentOption("ENDO_RANK_STRINGS", "utf16-code-unit-order", [
@@ -29008,7 +29008,7 @@ var makeFullOrderComparatorKit = (longLived = false) => {
 };
 harden_default(makeFullOrderComparatorKit);
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/selector.js
+// node_modules/@endo/ocapn/src/selector.js
 var makeSelector = (name) => {
   if (name.startsWith("@@")) {
     throw new Error(
@@ -29037,7 +29037,7 @@ var getSelectorName = (selector) => {
   return name;
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/codecs/passable.js
+// node_modules/@endo/ocapn/src/codecs/passable.js
 var UndefinedCodec = makeOcapnRecordCodec(
   "Undefined",
   "void",
@@ -29203,7 +29203,7 @@ var makePassableCodecs = (descCodecs) => {
   };
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/captp/finalize.js
+// node_modules/@endo/ocapn/src/captp/finalize.js
 var { WeakRef, FinalizationRegistry: FinalizationRegistry2 } = globalThis;
 var makeFinalizingMap = (finalizer, opts) => {
   const { weakValues = false } = opts || {};
@@ -29278,7 +29278,7 @@ var makeFinalizingMap = (finalizer, opts) => {
   return finalizingMap;
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/captp/refcount.js
+// node_modules/@endo/ocapn/src/captp/refcount.js
 var makeRefCounter = (specimenToRefCount, predicate) => {
   const pendingCounts = /* @__PURE__ */ new Map();
   return harden_default({
@@ -29306,7 +29306,7 @@ var makeRefCounter = (specimenToRefCount, predicate) => {
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/captp/pairwise.js
+// node_modules/@endo/ocapn/src/captp/pairwise.js
 var makeSlot = (type, isLocal, position) => {
   return (
     /** @type {Slot<T>} */
@@ -29467,7 +29467,7 @@ var makePairwiseTable = ({
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/captp/ocapn-tables.js
+// node_modules/@endo/ocapn/src/captp/ocapn-tables.js
 var makeOcapnTable = (options) => {
   const pairwiseEngine = makePairwiseTable(options);
   const positionToLocalAnswer = /* @__PURE__ */ new Map();
@@ -29513,7 +29513,7 @@ var makeOcapnTable = (options) => {
   });
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/ref-kit.js
+// node_modules/@endo/ocapn/src/client/ref-kit.js
 var slotTypes = harden_default({
   o: "object",
   p: "promise",
@@ -29825,7 +29825,7 @@ var makeReferenceKit = (logger, peerLocation, ocapnTable, grantTracker, sturdyRe
   return referenceKit;
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/ocapn.js
+// node_modules/@endo/ocapn/src/client/ocapn.js
 var sink = harden_default(() => {
 });
 var makeOcapnCommsKit = ({
@@ -30673,7 +30673,7 @@ var makeOcapn = (logger, connection, sessionId, peerLocation, provideSession, ge
   return harden_default(ocapn);
 };
 
-// ../ocapnweb/node_modules/@endo/ocapn/src/client/index.js
+// node_modules/@endo/ocapn/src/client/index.js
 var makeSelfIdentity = (myLocation) => {
   const keyPair = makeOcapnKeyPair();
   const myLocationSig = signLocation(myLocation, keyPair);
@@ -31031,7 +31031,7 @@ var makeClient = ({
   return harden_default(client);
 };
 
-// ../ocapnweb/src/uri.js
+// node_modules/ocapnweb/src/uri.js
 var toBase64Url2 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 var fromBase64Url2 = (text2) => Uint8Array.from(
   atob(text2.replaceAll("-", "+").replaceAll("_", "/")),
@@ -31068,7 +31068,7 @@ var parseUri = (uri) => {
   };
 };
 
-// ../ocapnweb/src/peer.js
+// node_modules/ocapnweb/src/peer.js
 var quiet = Object.freeze({ log() {
 }, info() {
 }, error() {
