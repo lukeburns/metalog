@@ -1,27 +1,22 @@
-// Peer-to-peer object capabilities for pages. `npm run build` bundles this into
-// /peer.js, which lives on disk beside the bootstrap; pages import it from there.
+// Reaching other people, for pages. `npm run build` bundles this into /peer.js,
+// which lives on disk beside the bootstrap; pages import it from there.
 //
-// Three layers:
-//   Trystero   finds the other peers in a room and connects each pair.
-//   OCapN      (Endo's implementation) runs over those connections: a peer can
-//              call whatever it holds a reference to. Holding a reference is
-//              the permission; there is no other access check.
-//   ocapnweb   (../ocapnweb) makes those references ordinary JavaScript: call
-//              methods on them directly, pass functions and objects as
-//              arguments, await the results.
+//   import { meet, ref, sendOnly, lossy } from '/peer.js';
 //
-//   import { join, ref } from '/peer.js';
-//
-//   const session = await join('some-room', {
-//     host: { greet: (name) => `hello ${name}` },   // offered to everyone in the room
-//   });
-//   session.onPeer(async ({ userId, remote }) => {
-//     console.log(await remote.greet('you'));       // runs on their machine
+//   const here = await meet('some-name');
+//   here.offer({ greet: (name) => `hello ${name}` });   // what others may call
+//   here.onArrive(async (other) => {                    // one per person, as found
+//     console.log(await other.greet('you'));            // runs on their machine
 //   });
 //
-// Passing rules (ocapnweb's): plain records and arrays are copied; functions
-// are passed by reference; wrap an object in ref() to pass it by reference
-// with its methods.
+// `other` is an ordinary ocapnweb reference to whatever that person offers:
+// call its methods, await the results, pass it on to someone else. Plain
+// records and arrays are copied; functions go by reference; wrap an object in
+// ref() to pass it by reference with its methods.
+//
+// Nothing about how people are found or connected shows through. Today that
+// is a Trystero room (finding, and WebRTC connections) carrying Endo's OCapN
+// (the calls), and either could be replaced without changing this interface.
 
 import { joinRoom } from 'trystero';
 import { ref, sendOnly } from 'ocap-proxy';
@@ -32,138 +27,156 @@ import { trystero, locationOf } from './netlayer-trystero.js';
 export { ref, sendOnly };
 
 const text = new TextEncoder();
-const uriOf = (peerId, name) => formatUri(locationOf(peerId), text.encode(name));
+const later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Joins a room.
-//   host    an object offered to every peer for as long as the session lasts
-//           (they get it as `remote`). Hand out as little as you mean to.
-//   appId   must be the same for everyone who should meet.
-// A second, replaceable object can be offered with session.setOffer(); peers
-// reach whichever is current through session.offers().
-export async function join(roomName, { appId = 'sw-site-peer', host, ...config } = {}) {
-  const room = joinRoom({ appId, ...config }, roomName);
-  const sessions = new Map(); // peerId -> { peerId, userId, remote, offer }
-  const listeners = new Set();
+// For lossy(): which connection a reference belongs to.
+const routes = new WeakMap(); // other -> { send(name, args) }
+
+// lossy(other).method(...args) makes the same call as other.method(...args),
+// sent once with no reply: it may be lost or arrive out of order, and is never
+// resent. For things only worth having now. Arguments must be plain data.
+export const lossy = (other) => new Proxy({}, {
+  get: (_, name) => (typeof name === 'string' && name !== 'then'
+    ? (...args) => void routes.get(other)?.send(name, args)
+    : undefined),
+});
+
+// Meets everyone else who asks with the same name.
+//   here.offer(object)    sets, or replaces, what the others get a reference to
+//   here.others()         the references held right now
+//   here.onArrive(fn)     fn(other) for each one, those here already included
+//   here.onLeave(fn)      fn(other) when one goes, or is replaced by a new offer
+//   here.leave()
+export async function meet(name, { appId = 'sw-site-peer', ...config } = {}) {
+  const room = joinRoom({ appId, ...config }, name);
+  const found = new Map(); // connection id -> { other, queue }
+  const arriveListeners = new Set();
   const leaveListeners = new Set();
 
-  // Peers can arrive while the OCapN side is still starting.
+  // People can turn up while the OCapN side is still starting.
   const early = [];
   let admit = (arrival) => early.push(arrival);
   room.onPeerJoin((arrival) => admit(arrival));
 
   const peer = await makePeer(trystero(room));
-  if (host) await peer.publish(ref(host), { name: 'host' });
 
-  // Calls go to whatever the peer is offering at that moment, so they keep
-  // working when the peer replaces its offer (after a hot swap, say).
-  const offerOf = (peerId) => new Proxy({}, {
-    get: (_, name) => (typeof name === 'string' && name !== 'then'
-      ? (...args) => peer.ref(uriOf(peerId, 'offer'))[name](...args)
-      : undefined),
-  });
+  // What each side first asks the other for: its current offer, and to be
+  // told when that changes. Internal; apps only ever see the offers.
+  let offered = null; // the object as given, for lossy calls
+  let offeredRef = null;
+  const watchers = new Set();
+  await peer.publish(ref({
+    offer: () => offeredRef,
+    watch(changed) {
+      watchers.add(changed);
+    },
+  }), { name: 'hello' });
 
-  // Datagrams: messages that may be lost or arrive out of order, and are never
-  // resent. For things only worth having now (a shot fired, a cursor, a
-  // position), where a late copy is worse than none. Each kind gets its own
-  // unreliable WebRTC channel beside Trystero's reliable one; a peer reached
-  // only through others gets the reliable path instead.
-  const kinds = new Map(); // label -> { id, listeners, channels: Map<peerId, RTCDataChannel>, relay }
-  function openDatagrams(kind, label, peerId) {
-    if (kind.channels.has(peerId)) return;
-    const connection = room.getPeers()[peerId]?.connection;
-    if (!connection) return;
+  // The unreliable path: one unordered, unresent WebRTC channel per person.
+  const wire = room.makeAction('lossy');
+  const channels = new Map(); // connection id -> RTCDataChannel
+  const deliver = ({ name: method, args }) => {
+    try {
+      const fn = offered?.[method];
+      if (typeof fn === 'function') fn.apply(offered, args);
+    } catch (error) {
+      console.warn(`[peer] lossy ${method}() threw`, error);
+    }
+  };
+  wire.onMessage(deliver);
+  const openChannel = (id) => {
+    const connection = room.getPeers()[id]?.connection;
+    if (!connection || channels.has(id)) return;
     try {
       // negotiated: both sides open the same numbered channel, no handshake needed.
-      const channel = connection.createDataChannel(`datagram:${label}`, {
-        negotiated: true, id: kind.id, ordered: false, maxRetransmits: 0,
-      });
-      channel.onmessage = ({ data }) => {
-        const session = sessions.get(peerId);
-        const message = JSON.parse(data);
-        for (const listener of kind.listeners) listener(message, { peerId, userId: session?.userId });
-      };
-      kind.channels.set(peerId, channel);
+      const channel = connection.createDataChannel('lossy', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 });
+      channel.onmessage = ({ data }) => deliver(JSON.parse(data));
+      channels.set(id, channel);
     } catch (error) {
-      console.warn('[peer] no datagram channel to', peerId, error);
+      console.warn('[peer] no lossy channel', error);
     }
-  }
-  // id: a channel number from 2 to 1000 that every peer uses for this label.
-  function datagrams(label, { id }) {
-    let kind = kinds.get(label);
-    if (!kind) {
-      kind = { id, listeners: new Set(), channels: new Map(), relay: room.makeAction(`dg:${label}`.slice(0, 12)) };
-      kind.relay.onMessage((message, { peerId, userId }) => {
-        for (const listener of kind.listeners) listener(message, { peerId, userId });
-      });
-      kinds.set(label, kind);
-      for (const peerId of sessions.keys()) openDatagrams(kind, label, peerId);
-    }
-    return {
-      // To everyone, or to one peer with { target: peerId }. Never throws, never waits.
-      send(message, { target } = {}) {
-        const text = JSON.stringify(message);
-        for (const peerId of target ? [target] : sessions.keys()) {
-          const channel = kind.channels.get(peerId);
-          if (channel?.readyState === 'open') channel.send(text);
-          else if (!channel) kind.relay.send(message, { target: peerId }).catch(() => {});
-          // a channel still opening or already closed: the message is dropped
-        }
-      },
-      // How each peer is reached: 'open' (lossy channel), 'connecting', or 'relayed'.
-      paths: () => Object.fromEntries([...sessions.keys()].map((peerId) => [peerId, kind.channels.get(peerId)?.readyState ?? 'relayed'])),
-      onMessage(listener) {
-        kind.listeners.add(listener);
-        return () => kind.listeners.delete(listener);
-      },
-    };
-  }
+  };
+  const routeFor = (id) => ({
+    send(method, args) {
+      const channel = channels.get(id);
+      if (channel?.readyState === 'open') channel.send(JSON.stringify({ name: method, args }));
+      // Until the channel is up (the first seconds), and for someone reached
+      // only through others, the call takes the reliable path instead.
+      else if (!channel || channel.readyState === 'connecting') wire.send({ name: method, args }, { target: id }).catch(() => {});
+      // a channel that has closed: the call is dropped
+    },
+  });
 
-  admit = ({ peerId, userId }) => {
-    if (sessions.has(peerId)) return;
-    const session = { peerId, userId, remote: peer.ref(uriOf(peerId, 'host')), offer: offerOf(peerId) };
-    sessions.set(peerId, session);
-    for (const [label, kind] of kinds) openDatagrams(kind, label, peerId);
-    for (const listener of listeners) listener(session);
+  const depart = (entry) => {
+    const { other } = entry;
+    if (!other) return;
+    entry.other = null;
+    for (const listener of leaveListeners) listener(other);
+  };
+
+  admit = ({ peerId: id }) => {
+    if (found.has(id)) return;
+    const entry = { other: null, queue: Promise.resolve() };
+    found.set(id, entry);
+    openChannel(id);
+    const hello = peer.ref(formatUri(locationOf(id), text.encode('hello')));
+    // Their offer, now and each time they replace it.
+    const refresh = () => {
+      entry.queue = entry.queue.then(async () => {
+        let next;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            next = await hello.offer();
+            break;
+          } catch (error) {
+            // They may be found a moment before they are ready to answer.
+            if (attempt === 4 || found.get(id) !== entry) throw error;
+            await later(600);
+          }
+        }
+        if (found.get(id) !== entry) return;
+        depart(entry);
+        if (!next) return;
+        entry.other = next;
+        routes.set(next, routeFor(id));
+        for (const listener of arriveListeners) listener(next);
+      }).catch((error) => console.warn('[peer] could not reach someone', error));
+      return entry.queue;
+    };
+    refresh().then(() => hello.watch(() => void refresh())).then(refresh, () => {});
   };
   early.splice(0).forEach(admit);
 
-  room.onPeerLeave(({ peerId }) => {
-    const session = sessions.get(peerId);
-    if (!session) return;
-    sessions.delete(peerId);
-    for (const kind of kinds.values()) {
-      kind.channels.get(peerId)?.close();
-      kind.channels.delete(peerId);
-    }
-    for (const listener of leaveListeners) listener(session);
+  room.onPeerLeave(({ peerId: id }) => {
+    const entry = found.get(id);
+    if (!entry) return;
+    found.delete(id);
+    channels.get(id)?.close();
+    channels.delete(id);
+    depart(entry);
   });
 
-  let offerUri = null;
   return {
-    room,
-    peer,
-    // Calls back for every peer, those already here and those who arrive later,
-    // with { peerId, userId, remote, offer }: remote is their host object, offer
-    // reaches whatever they currently offer with setOffer.
-    onPeer(listener) {
-      listeners.add(listener);
-      for (const session of sessions.values()) listener(session);
-      return () => listeners.delete(listener);
+    offer(object) {
+      offered = object;
+      offeredRef = ref(object);
+      for (const changed of watchers) {
+        Promise.resolve(changed()).catch(() => watchers.delete(changed)); // gone: stop telling them
+      }
     },
-    // Calls back with the same record when a peer leaves.
+    others: () => [...found.values()].map((entry) => entry.other).filter(Boolean),
+    onArrive(listener) {
+      arriveListeners.add(listener);
+      for (const entry of found.values()) if (entry.other) listener(entry.other);
+      return () => arriveListeners.delete(listener);
+    },
     onLeave(listener) {
       leaveListeners.add(listener);
       return () => leaveListeners.delete(listener);
     },
-    peers: () => [...sessions.values()],
-    // Replaces what this page offers besides its host object.
-    async setOffer(object) {
-      if (offerUri) peer.unpublish(offerUri);
-      offerUri = await peer.publish(ref(object), { name: 'offer' });
-    },
-    datagrams,
     async leave() {
-      sessions.clear();
+      for (const entry of [...found.values()]) depart(entry);
+      found.clear();
       peer.close();
       await room.leave();
     },
@@ -237,8 +250,9 @@ export function revocable(target, names) {
 // tree: two people editing at once make two branches, and nobody's head moves
 // until they choose to read another branch.
 //
-//   const session = await join(room, { host: { log: () => logFacet() } });
-//   followLogs(session);   // take in every peer's events, now and as they happen
+//   const here = await meet(name);
+//   here.offer({ log: () => logFacet() });
+//   followLogs(here);   // take in everyone's events, now and as they happen
 // ---------------------------------------------------------------------------
 
 const logUrl = (rest = '') => new URL(`@log${rest}`, new URL('.', import.meta.url));
@@ -295,38 +309,32 @@ export async function pullLog(remoteLog) {
   return { added, rejected };
 }
 
-// Pulls from every peer in the session, when they arrive and whenever their
-// log changes. `logOf` gets a peer's log from what they offer. After every
-// pull, onPull is told what came in and where that peer is now reading:
-// { peerId, userId, author, head, added, rejected }.
-export function followLogs(session, { logOf = (remote) => remote.log(), onPull } = {}) {
-  return session.onPeer(async ({ peerId, userId, remote }) => {
+// Pulls from everyone met, when they arrive and whenever their log changes.
+// `logOf` gets a person's log from what they offer. After every pull, onPull
+// is told what came in and where that person is now reading:
+// { other, author, head, added, rejected }.
+export function followLogs(here, { logOf = (other) => other.log(), onPull } = {}) {
+  const timers = new Map(); // other -> interval
+  here.onLeave((other) => {
+    clearInterval(timers.get(other));
+    timers.delete(other);
+  });
+  return here.onArrive(async (other) => {
     try {
-      // They may have joined the room a moment before offering anything.
-      let remoteLog;
-      for (let attempt = 0; ; attempt++) {
-        try {
-          remoteLog = await logOf(remote);
-          break;
-        } catch (error) {
-          if (attempt === 4) throw error;
-          await new Promise((resolve) => setTimeout(resolve, 600));
-        }
-      }
+      const remoteLog = await logOf(other);
       let running = Promise.resolve();
       const pull = () => {
         running = running.then(async () => {
           const result = await pullLog(remoteLog);
           const [author, head] = await Promise.all([remoteLog.author(), remoteLog.head()]);
-          onPull?.({ peerId, userId, author, head, ...result });
+          onPull?.({ other, author, head, ...result });
         }).catch((error) => console.warn('[peer] log pull failed', error));
         return running;
       };
       await remoteLog.watch(() => void pull());
       await pull();
       // Also ask now and then, in case a notification was lost on the way.
-      const timer = setInterval(pull, 15000);
-      session.onLeave((gone) => gone.peerId === peerId && clearInterval(timer));
+      if (here.others().includes(other)) timers.set(other, setInterval(pull, 15000));
     } catch (error) {
       console.warn('[peer] could not follow a log', error);
     }

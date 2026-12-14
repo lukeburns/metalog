@@ -9195,8 +9195,8 @@ var signSchnorrAsync = async (message, secretKey, auxRand = randomBytes(L)) => {
     throw new Error(E_INVSIG);
   return sig;
 };
-var callSyncAsyncFn = (res, later) => {
-  return res instanceof Promise ? res.then(later) : later(res);
+var callSyncAsyncFn = (res, later2) => {
+  return res instanceof Promise ? res.then(later2) : later2(res);
 };
 var _verifSchnorr = (signature, message, publicKey, challengeFn) => {
   const sig = abytes(signature, 64, "signature");
@@ -20133,7 +20133,7 @@ var deeplyFulfilled = async (val) => {
 };
 harden_default(deeplyFulfilled);
 
-// ../ocapnweb/src/index.js
+// ../ocapnweb/src/ref.js
 var targets = /* @__PURE__ */ new WeakMap();
 var proxies = /* @__PURE__ */ new WeakMap();
 var exported = /* @__PURE__ */ new WeakMap();
@@ -20155,6 +20155,8 @@ var encodePromise = (p) => {
   let q14 = encodedPromises.get(p);
   if (!q14) {
     q14 = hp.resolve(p).then(toPassable);
+    q14.catch(() => {
+    });
     encodedPromises.set(p, q14);
   }
   return q14;
@@ -20200,6 +20202,9 @@ var encode = (x, path) => {
     }
   }
   if (x instanceof Error || styleOf(x) !== void 0) return x;
+  if (ArrayBuffer.isView(x) || /^\[object (Shared)?ArrayBuffer\]$/.test(describe(x))) {
+    throw TypeError(`Cannot pass ${describe(x)}: binary data is not supported yet`);
+  }
   throw TypeError(
     `Cannot pass ${describe(x)} by copy. Wrap it with ref() to pass it by reference.`
   );
@@ -31202,115 +31207,125 @@ var trystero = (room) => async (handlers, logger) => {
 
 // src/peer.js
 var text = new TextEncoder();
-var uriOf = (peerId, name) => formatUri(locationOf(peerId), text.encode(name));
-async function join(roomName, { appId = "sw-site-peer", host, ...config } = {}) {
-  const room = joinRoom({ appId, ...config }, roomName);
-  const sessions = /* @__PURE__ */ new Map();
-  const listeners = /* @__PURE__ */ new Set();
+var later = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+var routes = /* @__PURE__ */ new WeakMap();
+var lossy = (other) => new Proxy({}, {
+  get: (_, name) => typeof name === "string" && name !== "then" ? (...args) => void routes.get(other)?.send(name, args) : void 0
+});
+async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
+  const room = joinRoom({ appId, ...config }, name);
+  const found = /* @__PURE__ */ new Map();
+  const arriveListeners = /* @__PURE__ */ new Set();
   const leaveListeners = /* @__PURE__ */ new Set();
   const early = [];
   let admit = (arrival) => early.push(arrival);
   room.onPeerJoin((arrival) => admit(arrival));
   const peer = await makePeer(trystero(room));
-  if (host) await peer.publish(ref(host), { name: "host" });
-  const offerOf = (peerId) => new Proxy({}, {
-    get: (_, name) => typeof name === "string" && name !== "then" ? (...args) => peer.ref(uriOf(peerId, "offer"))[name](...args) : void 0
-  });
-  const kinds = /* @__PURE__ */ new Map();
-  function openDatagrams(kind, label, peerId) {
-    if (kind.channels.has(peerId)) return;
-    const connection = room.getPeers()[peerId]?.connection;
-    if (!connection) return;
+  let offered = null;
+  let offeredRef = null;
+  const watchers = /* @__PURE__ */ new Set();
+  await peer.publish(ref({
+    offer: () => offeredRef,
+    watch(changed) {
+      watchers.add(changed);
+    }
+  }), { name: "hello" });
+  const wire = room.makeAction("lossy");
+  const channels = /* @__PURE__ */ new Map();
+  const deliver = ({ name: method, args }) => {
     try {
-      const channel = connection.createDataChannel(`datagram:${label}`, {
-        negotiated: true,
-        id: kind.id,
-        ordered: false,
-        maxRetransmits: 0
-      });
-      channel.onmessage = ({ data }) => {
-        const session = sessions.get(peerId);
-        const message = JSON.parse(data);
-        for (const listener of kind.listeners) listener(message, { peerId, userId: session?.userId });
-      };
-      kind.channels.set(peerId, channel);
+      const fn2 = offered?.[method];
+      if (typeof fn2 === "function") fn2.apply(offered, args);
     } catch (error) {
-      console.warn("[peer] no datagram channel to", peerId, error);
+      console.warn(`[peer] lossy ${method}() threw`, error);
     }
-  }
-  function datagrams(label, { id }) {
-    let kind = kinds.get(label);
-    if (!kind) {
-      kind = { id, listeners: /* @__PURE__ */ new Set(), channels: /* @__PURE__ */ new Map(), relay: room.makeAction(`dg:${label}`.slice(0, 12)) };
-      kind.relay.onMessage((message, { peerId, userId }) => {
-        for (const listener of kind.listeners) listener(message, { peerId, userId });
+  };
+  wire.onMessage(deliver);
+  const openChannel = (id) => {
+    const connection = room.getPeers()[id]?.connection;
+    if (!connection || channels.has(id)) return;
+    try {
+      const channel = connection.createDataChannel("lossy", { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 });
+      channel.onmessage = ({ data }) => deliver(JSON.parse(data));
+      channels.set(id, channel);
+    } catch (error) {
+      console.warn("[peer] no lossy channel", error);
+    }
+  };
+  const routeFor = (id) => ({
+    send(method, args) {
+      const channel = channels.get(id);
+      if (channel?.readyState === "open") channel.send(JSON.stringify({ name: method, args }));
+      else if (!channel || channel.readyState === "connecting") wire.send({ name: method, args }, { target: id }).catch(() => {
       });
-      kinds.set(label, kind);
-      for (const peerId of sessions.keys()) openDatagrams(kind, label, peerId);
     }
-    return {
-      // To everyone, or to one peer with { target: peerId }. Never throws, never waits.
-      send(message, { target } = {}) {
-        const text2 = JSON.stringify(message);
-        for (const peerId of target ? [target] : sessions.keys()) {
-          const channel = kind.channels.get(peerId);
-          if (channel?.readyState === "open") channel.send(text2);
-          else if (!channel) kind.relay.send(message, { target: peerId }).catch(() => {
-          });
+  });
+  const depart = (entry) => {
+    const { other } = entry;
+    if (!other) return;
+    entry.other = null;
+    for (const listener of leaveListeners) listener(other);
+  };
+  admit = ({ peerId: id }) => {
+    if (found.has(id)) return;
+    const entry = { other: null, queue: Promise.resolve() };
+    found.set(id, entry);
+    openChannel(id);
+    const hello = peer.ref(formatUri(locationOf(id), text.encode("hello")));
+    const refresh = () => {
+      entry.queue = entry.queue.then(async () => {
+        let next;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            next = await hello.offer();
+            break;
+          } catch (error) {
+            if (attempt === 4 || found.get(id) !== entry) throw error;
+            await later(600);
+          }
         }
-      },
-      // How each peer is reached: 'open' (lossy channel), 'connecting', or 'relayed'.
-      paths: () => Object.fromEntries([...sessions.keys()].map((peerId) => [peerId, kind.channels.get(peerId)?.readyState ?? "relayed"])),
-      onMessage(listener) {
-        kind.listeners.add(listener);
-        return () => kind.listeners.delete(listener);
-      }
+        if (found.get(id) !== entry) return;
+        depart(entry);
+        if (!next) return;
+        entry.other = next;
+        routes.set(next, routeFor(id));
+        for (const listener of arriveListeners) listener(next);
+      }).catch((error) => console.warn("[peer] could not reach someone", error));
+      return entry.queue;
     };
-  }
-  admit = ({ peerId, userId }) => {
-    if (sessions.has(peerId)) return;
-    const session = { peerId, userId, remote: peer.ref(uriOf(peerId, "host")), offer: offerOf(peerId) };
-    sessions.set(peerId, session);
-    for (const [label, kind] of kinds) openDatagrams(kind, label, peerId);
-    for (const listener of listeners) listener(session);
+    refresh().then(() => hello.watch(() => void refresh())).then(refresh, () => {
+    });
   };
   early.splice(0).forEach(admit);
-  room.onPeerLeave(({ peerId }) => {
-    const session = sessions.get(peerId);
-    if (!session) return;
-    sessions.delete(peerId);
-    for (const kind of kinds.values()) {
-      kind.channels.get(peerId)?.close();
-      kind.channels.delete(peerId);
-    }
-    for (const listener of leaveListeners) listener(session);
+  room.onPeerLeave(({ peerId: id }) => {
+    const entry = found.get(id);
+    if (!entry) return;
+    found.delete(id);
+    channels.get(id)?.close();
+    channels.delete(id);
+    depart(entry);
   });
-  let offerUri = null;
   return {
-    room,
-    peer,
-    // Calls back for every peer, those already here and those who arrive later,
-    // with { peerId, userId, remote, offer }: remote is their host object, offer
-    // reaches whatever they currently offer with setOffer.
-    onPeer(listener) {
-      listeners.add(listener);
-      for (const session of sessions.values()) listener(session);
-      return () => listeners.delete(listener);
+    offer(object) {
+      offered = object;
+      offeredRef = ref(object);
+      for (const changed of watchers) {
+        Promise.resolve(changed()).catch(() => watchers.delete(changed));
+      }
     },
-    // Calls back with the same record when a peer leaves.
+    others: () => [...found.values()].map((entry) => entry.other).filter(Boolean),
+    onArrive(listener) {
+      arriveListeners.add(listener);
+      for (const entry of found.values()) if (entry.other) listener(entry.other);
+      return () => arriveListeners.delete(listener);
+    },
     onLeave(listener) {
       leaveListeners.add(listener);
       return () => leaveListeners.delete(listener);
     },
-    peers: () => [...sessions.values()],
-    // Replaces what this page offers besides its host object.
-    async setOffer(object) {
-      if (offerUri) peer.unpublish(offerUri);
-      offerUri = await peer.publish(ref(object), { name: "offer" });
-    },
-    datagrams,
     async leave() {
-      sessions.clear();
+      for (const entry of [...found.values()]) depart(entry);
+      found.clear();
       peer.close();
       await room.leave();
     }
@@ -31407,32 +31422,27 @@ async function pullLog(remoteLog) {
   }
   return { added, rejected };
 }
-function followLogs(session, { logOf = (remote) => remote.log(), onPull } = {}) {
-  return session.onPeer(async ({ peerId, userId, remote }) => {
+function followLogs(here, { logOf = (other) => other.log(), onPull } = {}) {
+  const timers = /* @__PURE__ */ new Map();
+  here.onLeave((other) => {
+    clearInterval(timers.get(other));
+    timers.delete(other);
+  });
+  return here.onArrive(async (other) => {
     try {
-      let remoteLog;
-      for (let attempt = 0; ; attempt++) {
-        try {
-          remoteLog = await logOf(remote);
-          break;
-        } catch (error) {
-          if (attempt === 4) throw error;
-          await new Promise((resolve) => setTimeout(resolve, 600));
-        }
-      }
+      const remoteLog = await logOf(other);
       let running = Promise.resolve();
       const pull = () => {
         running = running.then(async () => {
           const result = await pullLog(remoteLog);
           const [author, head] = await Promise.all([remoteLog.author(), remoteLog.head()]);
-          onPull?.({ peerId, userId, author, head, ...result });
+          onPull?.({ other, author, head, ...result });
         }).catch((error) => console.warn("[peer] log pull failed", error));
         return running;
       };
       await remoteLog.watch(() => void pull());
       await pull();
-      const timer = setInterval(pull, 15e3);
-      session.onLeave((gone) => gone.peerId === peerId && clearInterval(timer));
+      if (here.others().includes(other)) timers.set(other, setInterval(pull, 15e3));
     } catch (error) {
       console.warn("[peer] could not follow a log", error);
     }
@@ -31441,9 +31451,10 @@ function followLogs(session, { logOf = (remote) => remote.log(), onPull } = {}) 
 export {
   file,
   followLogs,
-  join,
   logFacet,
+  lossy,
   makeFs,
+  meet,
   pullLog,
   readOnly,
   ref,

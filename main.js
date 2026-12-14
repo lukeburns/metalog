@@ -8,9 +8,12 @@
 // This file itself is not hot: editing it reloads the page.
 //
 // What the app is handed (`powers`):
-//   others   one object per peer in the room. Calling a method on it calls
-//            the same-named method of what that peer's app offers, on their
-//            machine, and returns a promise for the result.
+//   others   a live list with one reference per person met (see peer.js); it
+//            changes as people come and go. Calling a method on
+//            it calls the same-named method of what their app offers, on
+//            their machine, and returns a promise for the result.
+//   ref, sendOnly   from ocapnweb: pass an object by reference; call without
+//            asking for a reply.
 //   lossy    lossy(other).method(...) is the same call sent once with no
 //            reply: it may be lost, and is never late. Plain data only.
 //   report   report(error) shows a problem in the status line.
@@ -46,17 +49,18 @@ function setStatus(text, isError = false) {
 
 let app = firstApp;
 let stopApp = null;
-let session = null; // the room, while in one
-let calls = null; // the lossy channel, while in a room
-const peerOf = new WeakMap(); // an entry of `others` -> its peerId
+let here = null; // the meeting, while in one
+let net = null; // the peer module, once loaded
+
+// One list for the life of the page, changed in place as people come and go,
+// so the app can keep hold of it.
+const others = [];
 
 const powers = {
-  get others() {
-    return session ? session.peers().map((peer) => peer.offer) : [];
-  },
-  lossy: (other) => new Proxy({}, {
-    get: (_, name) => (...args) => calls?.send({ name, args }, { target: peerOf.get(other) }),
-  }),
+  others,
+  lossy: (other) => net.lossy(other),
+  ref: (object) => net.ref(object),
+  sendOnly: (other) => net.sendOnly(other),
   report: (error) => setStatus(String(error?.message ?? error), true),
 };
 
@@ -99,13 +103,14 @@ const currentOffer = () => {
   }
 };
 
-// What peers hold is a forwarder to whatever the app offers right now, so an
-// edit takes effect for them without their doing anything. It is replaced
-// only when the set of method names changes.
-let offered = '';
-async function publishOffer() {
-  if (!session) return;
-  const names = Object.keys(currentOffer()).sort();
+// What the others hold is a forwarder to whatever the app offers right now,
+// so an edit takes effect for them without their doing anything. It is offered
+// afresh only when the set of method names changes. The page adds one method
+// of its own, log(), so that everyone met can copy this browser's history.
+let offered = null;
+function publishOffer() {
+  if (!here) return;
+  const names = Object.keys(currentOffer()).filter((name) => name !== 'log').sort();
   if (names.join() === offered) return;
   offered = names.join();
   const forwarder = Object.fromEntries(names.map((name) => [name, (...args) => {
@@ -113,7 +118,7 @@ async function publishOffer() {
     if (typeof method !== 'function') throw Error(`Nothing called ${name} is offered here now.`);
     return method(...args);
   }]));
-  await session.setOffer(forwarder).catch((error) => console.warn('[room] could not offer', error));
+  here.offer({ ...forwarder, log: () => startRoom.log });
 }
 
 function tick(now) {
@@ -269,7 +274,7 @@ async function moveHead(id) {
 // history: their events arrive as more branches of the tree, and the tree
 // shows where each of them is reading. Nothing of theirs is applied here
 // until you click one of their events.
-const peers = new Map(); // peerId -> { author, head } once their log has been read, else {}
+const peers = new Map(); // other -> { author, head } once their log has been read, else {}
 
 // Following: your head goes wherever theirs goes, so you read what they read
 // and see their edits land as they make them. They are followed by key, so it
@@ -305,7 +310,7 @@ function renderPeers() {
   const name = new URLSearchParams(location.hash.slice(1)).get('room') ?? '';
   if (document.activeElement !== $('room-name')) $('room-name').value = name;
   const line = $('peers');
-  if (!session) return line.replaceChildren('Not in a room.');
+  if (!here) return line.replaceChildren('Not in a room.');
   if (!peers.size) return line.replaceChildren(following ? `Waiting for ${following.split(':')[1].slice(0, 4)}…` : 'Waiting for others…');
   const parts = [`Connected to ${peers.size}:`];
   for (const peer of new Map([...peers.values()].map((entry) => [entry.author, entry])).values()) {
@@ -323,49 +328,41 @@ function renderPeers() {
     parts.push(' ', button);
   }
   line.replaceChildren(...parts);
-  $('peers').title = calls ? `Lossy channel: ${Object.values(calls.paths()).join(', ') || 'no peers'}` : '';
 }
 
 async function startRoom() {
-  await session?.leave().catch(() => {});
-  session = null;
-  calls = null;
-  offered = '';
+  await here?.leave().catch(() => {});
+  here = null;
+  offered = null;
+  others.length = 0;
   peers.clear();
   const name = new URLSearchParams(location.hash.slice(1)).get('room');
   if (name) {
-    const { join, logFacet, followLogs } = await import('./peer.js');
-    startRoom.log ??= logFacet();
-    // Everyone in the room may copy this browser's history. That is all the
-    // page itself offers; anything more comes from the app (see publishOffer).
-    const joined = await join(name, { host: { log: () => startRoom.log } });
-    session = joined;
-    calls = joined.datagrams('call', { id: 77 });
-    calls.onMessage(({ name: method, args }) => {
-      try {
-        currentOffer()[method]?.(...args);
-      } catch (error) {
-        setStatus(`${method}() threw: ${error.message}`, true);
-      }
-    });
-    await publishOffer();
-    joined.onPeer(({ peerId, offer }) => {
-      peerOf.set(offer, peerId);
-      if (!peers.has(peerId)) peers.set(peerId, {});
+    net ??= await import('./peer.js');
+    startRoom.log ??= net.logFacet();
+    const meeting = await net.meet(name);
+    here = meeting;
+    publishOffer();
+    meeting.onArrive((other) => {
+      if (here !== meeting) return;
+      others.push(other);
+      if (!peers.has(other)) peers.set(other, {});
       renderPeers();
     });
-    joined.onLeave(({ peerId }) => {
-      peers.delete(peerId);
+    meeting.onLeave((other) => {
+      if (here !== meeting) return;
+      if (others.includes(other)) others.splice(others.indexOf(other), 1);
+      peers.delete(other);
       renderPeers();
       renderHistory();
     });
-    followLogs(joined, {
-      onPull: ({ peerId, author, head, added, rejected }) => {
-        if (session !== joined) return;
-        const known = peers.get(peerId);
-        const same = known?.author === author && known?.head === head && !added.length && !rejected.length;
+    net.followLogs(meeting, {
+      onPull: ({ other, author, head, added, rejected }) => {
+        if (here !== meeting || !peers.has(other)) return;
+        const known = peers.get(other);
+        const same = known.author === author && known.head === head && !added.length && !rejected.length;
         if (same) return; // the periodic check found nothing new
-        peers.set(peerId, { author, head });
+        peers.set(other, { author, head });
         renderPeers();
         renderHistory();
         if (author === following) catchUp();
