@@ -1,12 +1,14 @@
-// Meeting people. Everyone who opens the page with the same #room=<name> is
-// handed a reference to everyone else. This part owns the name field and the
-// line that says who is here; what people then do with each other is up to
-// the other parts.
+// Meeting people. Everyone who opens the page is in the same room and is
+// handed a reference to everyone else; #room=<name> in the address picks
+// another room, shared only by those who use that name. This part owns the
+// name field and the line that says who is here; what people then do with
+// each other is up to the other parts.
 //
 //   meet(name)   from peer.js. Returns `here`:
 //     here.offer(object)             what the others may call
 //     here.on('connection', fn)      fn(other), a reference to what they offer
 //     here.on('disconnection', fn)
+const EVERYONE = 'everyone'; // the room for a page opened without a name
 const short = (author) => author.split(':')[1].slice(0, 4);
 
 export function start({ meet, others, people, offer, report }, carried) {
@@ -57,8 +59,8 @@ export function start({ meet, others, people, offer, report }, carried) {
   let joining = Promise.resolve();
   function join() {
     joining = joining.then(async () => {
-      const wanted = new URLSearchParams(location.hash.slice(1)).get('room');
-      if (wanted === name && (here || !wanted)) return;
+      const wanted = new URLSearchParams(location.hash.slice(1)).get('room') || EVERYONE;
+      if (wanted === name && here) return;
       for (const off of unlisten) off();
       unlisten = [];
       await here?.leave().catch(() => {});
@@ -68,7 +70,6 @@ export function start({ meet, others, people, offer, report }, carried) {
       others.length = 0;
       dispatchEvent(new Event('room-change'));
       show();
-      if (!name) return;
       here = await meet(name);
       publish();
       listen();
@@ -79,7 +80,7 @@ export function start({ meet, others, people, offer, report }, carried) {
   function onSubmit(event) {
     event.preventDefault();
     const wanted = $('room-name').value.trim();
-    if (wanted) location.hash = `room=${encodeURIComponent(wanted)}`;
+    if (wanted && wanted !== EVERYONE) location.hash = `room=${encodeURIComponent(wanted)}`;
     else history.replaceState(null, '', location.pathname + location.search);
     join();
   }

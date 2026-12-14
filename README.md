@@ -44,7 +44,7 @@ thing, with a root (`main.js`) that hands each part only what it needs:
 | `game.js`, `sim.js` | bouncing balls; click to add one, and to fire one at everyone else |
 | `editor.js` | reads a file with `GET`, saves it with `PUT` |
 | `history.js` | the tree of changes; choose an event to go to it |
-| `room.js` | meets others under a name (`#room=<name>` in the address) |
+| `room.js` | meets everyone else on the page; `#room=<name>` in the address picks a room of your own |
 | `sync.js` | copies history between people, and follows another person |
 | `morph.js` | applies an edit to `index.html` without reloading |
 
