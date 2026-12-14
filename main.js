@@ -1,12 +1,31 @@
-// Demo of the two kinds of hot reload the service worker makes possible:
-//   - sim.js is replaced as a hot module (import.meta.hot.accept below)
+// The host. This file is the part that is not the app: it knows nothing about
+// what the app does. It keeps the page alive across edits, joins the room,
+// shares history, and hands the app (game.js and whatever that imports) the
+// few objects through which it can reach other people.
+//
+//   - game.js is replaced as a hot module (import.meta.hot.accept below)
 //   - index.html is morphed into the live document with Idiomorph (hmr-reload below)
 // This file itself is not hot: editing it reloads the page.
+//
+// What the app is handed (`powers`):
+//   others   one object per peer in the room. Calling a method on it calls
+//            the same-named method of what that peer's app offers, on their
+//            machine, and returns a promise for the result.
+//   lossy    lossy(other).method(...) is the same call sent once with no
+//            reply: it may be lost, and is never late. Plain data only.
+//   report   report(error) shows a problem in the status line.
+//
+// What the app exports (all optional):
+//   start(powers, carried)   called when the app loads and again after every
+//                            edit. May return a stop() function; whatever
+//                            stop() returns is passed to the next version's
+//                            start as `carried`, which is how state survives.
+//   offer(powers)            returns the methods other peers may call here.
 import { ready } from './app.js';
-import * as firstSim from './sim.js';
+import * as firstApp from './game.js';
 import { Idiomorph } from './idiomorph.js';
 
-const FILES = ['sim.js', 'index.html'];
+const FILES = ['game.js', 'sim.js', 'index.html'];
 const startedAt = performance.now();
 let hotUpdates = 0;
 let morphs = 0;
@@ -22,85 +41,67 @@ function setStatus(text, isError = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Hot JS. The state (the balls) lives here; the behaviour lives in sim.js.
-// When sim.js changes, this module is handed the new version and uses it from
-// the next frame on. Nothing here re-runs, so the state is untouched.
+// The app, and replacing it while it runs.
 // ---------------------------------------------------------------------------
 
-let sim = firstSim;
-
-if (import.meta.hot) {
-  import.meta.hot.accept('./sim.js', (next) => {
-    sim = next;
-    publishOffer();
-    hotUpdates++;
-    simError = null;
-    setStatus('sim.js hot-swapped.');
-  });
-  import.meta.hot.on('vite:error', ({ err, path }) => {
-    setStatus(`${path}: ${err.message}. The previous version is still running.`, true);
-  });
-}
-
-const balls = [];
-function addBall(x, y) {
-  const ball = { x, y, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 300, r: 8 + Math.random() * 14 };
-  balls.push(ball);
-  return ball;
-}
-
-// ---------------------------------------------------------------------------
-// What sim.js is given. The edited code never touches the network or the
-// page; it is handed these objects and can do only what they allow.
-//
-//   stage    add(ball) puts a ball on this page's stage. x and y are fractions
-//            of the stage (0 to 1), since stages differ in size.
-//   others   one object per peer in the room: calling a method on it calls
-//            the same-named method of what that peer's sim.js offers, on
-//            their machine, and returns a promise for the result.
-//   lossy    lossy(other).method(...) is the same call sent once with no
-//            reply: it may be lost, and is never late. Plain data only.
-//
-// sim.js exports:
-//   offer(powers)       returns the methods other peers may call here
-//   click(at, powers)   called when this page's stage is clicked
-// ---------------------------------------------------------------------------
-
-const stage = {
-  add(ball) {
-    const { x, y, vx, vy, r } = ball;
-    const canvas = $('stage');
-    if (![x, y, vx, vy, r].every(Number.isFinite) || !canvas) throw Error('A ball needs numbers for x, y, vx, vy and r.');
-    if (balls.length >= 200) balls.shift();
-    balls.push({ x: x * canvas.clientWidth, y: y * canvas.clientHeight, vx, vy, r: Math.min(Math.max(r, 2), 40) });
-    return ball;
-  },
-};
-
+let app = firstApp;
+let stopApp = null;
+let session = null; // the room, while in one
 let calls = null; // the lossy channel, while in a room
 const peerOf = new WeakMap(); // an entry of `others` -> its peerId
+
 const powers = {
-  stage,
   get others() {
     return session ? session.peers().map((peer) => peer.offer) : [];
   },
   lossy: (other) => new Proxy({}, {
     get: (_, name) => (...args) => calls?.send({ name, args }, { target: peerOf.get(other) }),
   }),
+  report: (error) => setStatus(String(error?.message ?? error), true),
 };
+
+function startApp(carried) {
+  try {
+    const stop = app.start?.(powers, carried);
+    stopApp = typeof stop === 'function' ? stop : null;
+  } catch (error) {
+    stopApp = null;
+    setStatus(`start() threw: ${error.message}`, true);
+  }
+}
+
+if (import.meta.hot) {
+  // Fires for an edit to game.js or to anything it imports.
+  import.meta.hot.accept('./game.js', (next) => {
+    let carried;
+    try {
+      carried = stopApp?.();
+    } catch (error) {
+      console.warn('[host] stop() threw', error);
+    }
+    app = next;
+    startApp(carried);
+    publishOffer();
+    hotUpdates++;
+    setStatus('Hot-swapped.');
+  });
+  import.meta.hot.on('vite:error', ({ err, path }) => {
+    setStatus(`${path}: ${err.message}. The previous version is still running.`, true);
+  });
+}
 
 const currentOffer = () => {
   try {
-    return sim.offer?.(powers) ?? {};
+    return app.offer?.(powers) ?? {};
   } catch (error) {
-    setStatus(`sim.js offer() threw: ${error.message}`, true);
+    setStatus(`offer() threw: ${error.message}`, true);
     return {};
   }
 };
 
-// What peers hold is a forwarder to whatever sim.js offers right now, so an
-// edit to sim.js takes effect for them without their doing anything. It is
-// replaced only when the set of method names changes.
+// What peers hold is a forwarder to whatever the app offers right now, so an
+// edit takes effect for them without their doing anything. It is replaced
+// only when the set of method names changes.
 let offered = '';
 async function publishOffer() {
   if (!session) return;
@@ -115,72 +116,17 @@ async function publishOffer() {
   await session.setOffer(forwarder).catch((error) => console.warn('[room] could not offer', error));
 }
 
-function onStageClick(x, y) {
-  const at = { x, y };
-  if (typeof sim.click !== 'function') {
-    // A sim.js from before this interface: just add a ball here.
-    stage.add({ ...at, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 300, r: 8 + Math.random() * 14 });
-    return;
-  }
-  try {
-    sim.click(at, powers);
-  } catch (error) {
-    setStatus(`sim.js click() threw: ${error.message}`, true);
-  }
-}
-
-let simError = null;
-let lastFrame = performance.now();
-
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min((now - lastFrame) / 1000, 0.05);
-  lastFrame = now;
-
-  const canvas = $('stage');
-  if (canvas) {
-    // A morph resets the canvas's attributes, so its size is checked every frame.
-    const scale = devicePixelRatio || 1;
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) {
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-    }
-    if (!balls.length && width) for (let i = 0; i < 6; i++) addBall(Math.random() * width, height / 3);
-
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    try {
-      for (const ball of balls) {
-        sim.update(ball, dt, width, height);
-        sim.draw(ctx, ball);
-      }
-    } catch (error) {
-      if (simError !== error.message) {
-        simError = error.message;
-        setStatus(`sim.js threw: ${error.message}`, true);
-      }
-    }
-  }
-
+function tick(now) {
+  requestAnimationFrame(tick);
   const meta = $('meta');
-  if (meta) {
-    const seconds = Math.floor((now - startedAt) / 1000);
-    meta.textContent =
-      `Page loaded ${seconds}s ago · ${balls.length} balls · ` +
-      `${hotUpdates} hot JS update${hotUpdates === 1 ? '' : 's'} · ` +
-      `${morphs} HTML morph${morphs === 1 ? '' : 's'}`;
-  }
+  if (!meta) return;
+  const seconds = Math.floor((now - startedAt) / 1000);
+  const text =
+    `Page loaded ${seconds}s ago · ` +
+    `${hotUpdates} hot JS update${hotUpdates === 1 ? '' : 's'} · ` +
+    `${morphs} HTML morph${morphs === 1 ? '' : 's'}`;
+  if (meta.textContent !== text) meta.textContent = text;
 }
-
-document.addEventListener('pointerdown', (event) => {
-  const canvas = $('stage');
-  if (event.target !== canvas) return;
-  const box = canvas.getBoundingClientRect();
-  onStageClick((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
-});
 
 // ---------------------------------------------------------------------------
 // Hot HTML. Before any full reload the hot-reload runtime fires a cancellable
@@ -323,7 +269,6 @@ async function moveHead(id) {
 // history: their events arrive as more branches of the tree, and the tree
 // shows where each of them is reading. Nothing of theirs is applied here
 // until you click one of their events.
-let session = null;
 const peers = new Map(); // peerId -> { author, head } once their log has been read, else {}
 
 // Following: your head goes wherever theirs goes, so you read what they read
@@ -392,7 +337,7 @@ async function startRoom() {
     const { join, logFacet, followLogs } = await import('./peer.js');
     startRoom.log ??= logFacet();
     // Everyone in the room may copy this browser's history. That is all the
-    // page itself offers; anything more comes from sim.js (see publishOffer).
+    // page itself offers; anything more comes from the app (see publishOffer).
     const joined = await join(name, { host: { log: () => startRoom.log } });
     session = joined;
     calls = joined.datagrams('call', { id: 77 });
@@ -400,7 +345,7 @@ async function startRoom() {
       try {
         currentOffer()[method]?.(...args);
       } catch (error) {
-        setStatus(`sim.js ${method}() threw: ${error.message}`, true);
+        setStatus(`${method}() threw: ${error.message}`, true);
       }
     });
     await publishOffer();
@@ -570,5 +515,6 @@ await ready;
   });
   startRoom();
   setStatus('Ready. Changes save as you type.');
-  requestAnimationFrame(frame);
+  startApp();
+  requestAnimationFrame(tick);
 }
