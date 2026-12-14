@@ -24223,13 +24223,71 @@ function join(roomName, { appId = "sw-site-peer", bootstrap, ...config } = {}) {
     }
     return session;
   }
-  room.onPeerJoin(({ peerId, userId }) => sessionFor(peerId, userId));
+  const kinds = /* @__PURE__ */ new Map();
+  function openDatagrams(kind, label, peerId) {
+    if (kind.channels.has(peerId)) return;
+    const connection = room.getPeers()[peerId]?.connection;
+    if (!connection) return;
+    try {
+      const channel = connection.createDataChannel(`datagram:${label}`, {
+        negotiated: true,
+        id: kind.id,
+        ordered: false,
+        maxRetransmits: 0
+      });
+      channel.onmessage = ({ data }) => {
+        const session = sessions.get(peerId);
+        const message = JSON.parse(data);
+        for (const listener of kind.listeners) listener(message, { peerId, userId: session?.userId });
+      };
+      kind.channels.set(peerId, channel);
+    } catch (error) {
+      console.warn("[peer] no datagram channel to", peerId, error);
+    }
+  }
+  function datagrams(label, { id }) {
+    let kind = kinds.get(label);
+    if (!kind) {
+      kind = { id, listeners: /* @__PURE__ */ new Set(), channels: /* @__PURE__ */ new Map(), relay: room.makeAction(`dg:${label}`.slice(0, 12)) };
+      kind.relay.onMessage((message, { peerId, userId }) => {
+        for (const listener of kind.listeners) listener(message, { peerId, userId });
+      });
+      kinds.set(label, kind);
+      for (const peerId of sessions.keys()) openDatagrams(kind, label, peerId);
+    }
+    return {
+      // To everyone, or to one peer with { target: peerId }. Never throws, never waits.
+      send(message, { target } = {}) {
+        const text = JSON.stringify(message);
+        for (const peerId of target ? [target] : sessions.keys()) {
+          const channel = kind.channels.get(peerId);
+          if (channel?.readyState === "open") channel.send(text);
+          else if (!channel) kind.relay.send(message, { target: peerId }).catch(() => {
+          });
+        }
+      },
+      // How each peer is reached: 'open' (lossy channel), 'connecting', or 'relayed'.
+      paths: () => Object.fromEntries([...sessions.keys()].map((peerId) => [peerId, kind.channels.get(peerId)?.readyState ?? "relayed"])),
+      onMessage(listener) {
+        kind.listeners.add(listener);
+        return () => kind.listeners.delete(listener);
+      }
+    };
+  }
+  room.onPeerJoin(({ peerId, userId }) => {
+    sessionFor(peerId, userId);
+    for (const [label, kind] of kinds) openDatagrams(kind, label, peerId);
+  });
   wire.onMessage((message, { peerId, userId }) => sessionFor(peerId, userId).dispatch(message));
   room.onPeerLeave(({ peerId }) => {
     const session = sessions.get(peerId);
     if (!session) return;
     session.abort(Error("The peer left the room."));
     sessions.delete(peerId);
+    for (const kind of kinds.values()) {
+      kind.channels.get(peerId)?.close();
+      kind.channels.delete(peerId);
+    }
     for (const listener of leaveListeners) listener(session);
   });
   return {
@@ -24247,6 +24305,7 @@ function join(roomName, { appId = "sw-site-peer", bootstrap, ...config } = {}) {
       return () => leaveListeners.delete(listener);
     },
     peers: () => [...sessions.values()],
+    datagrams,
     async leave() {
       for (const session of sessions.values()) session.abort(Error("Left the room."));
       sessions.clear();

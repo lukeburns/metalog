@@ -43,7 +43,25 @@ if (import.meta.hot) {
 
 const balls = [];
 function addBall(x, y) {
-  balls.push({ x, y, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 300, r: 8 + Math.random() * 14 });
+  const ball = { x, y, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 300, r: 8 + Math.random() * 14 };
+  balls.push(ball);
+  return ball;
+}
+
+// Firing a ball is told to the room as a datagram: sent once, not kept, not
+// part of the history. If it is lost, that peer just doesn't see this ball.
+// Positions travel as fractions of the stage, since stages differ in size.
+let shots = null; // set while in a room
+function fireBall(x, y) {
+  const ball = addBall(x, y);
+  const stage = $('stage');
+  shots?.send({ x: x / stage.clientWidth, y: y / stage.clientHeight, vx: ball.vx, vy: ball.vy, r: ball.r });
+}
+function receiveBall({ x, y, vx, vy, r }) {
+  const stage = $('stage');
+  if (![x, y, vx, vy, r].every(Number.isFinite) || !stage) return;
+  if (balls.length >= 200) balls.shift();
+  balls.push({ x: x * stage.clientWidth, y: y * stage.clientHeight, vx, vy, r: Math.min(Math.max(r, 2), 40) });
 }
 
 let simError = null;
@@ -96,7 +114,7 @@ document.addEventListener('pointerdown', (event) => {
   const canvas = $('stage');
   if (event.target !== canvas) return;
   const box = canvas.getBoundingClientRect();
-  addBall(event.clientX - box.left, event.clientY - box.top);
+  fireBall(event.clientX - box.left, event.clientY - box.top);
 });
 
 // ---------------------------------------------------------------------------
@@ -249,11 +267,13 @@ function renderPeers() {
     : peers.size
       ? `Connected to ${peers.size}: ${[...peers.values()].map(tag).join(', ')}`
       : 'Waiting for others…';
+  $('peers').title = shots ? `Ball channel: ${Object.values(shots.paths()).join(', ') || 'no peers'}` : '';
 }
 
 async function startRoom() {
   await session?.leave().catch(() => {});
   session = null;
+  shots = null;
   peers.clear();
   const name = new URLSearchParams(location.hash.slice(1)).get('room');
   if (name) {
@@ -261,6 +281,8 @@ async function startRoom() {
     startRoom.log ??= logFacet();
     const joined = join(name, { bootstrap: Far('offer', { log: () => startRoom.log }) });
     session = joined;
+    shots = joined.datagrams('ball', { id: 77 });
+    shots.onMessage(receiveBall);
     joined.onPeer(({ peerId }) => {
       if (!peers.has(peerId)) peers.set(peerId, {});
       renderPeers();

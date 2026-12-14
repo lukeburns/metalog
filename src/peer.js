@@ -3,6 +3,7 @@
 //
 // Two layers:
 //   Trystero  finds the other peers in a room and gives each pair a channel.
+//             session.datagrams(label, { id }) adds a lossy channel beside it.
 //   CapTP     runs over that channel: each side offers one object (its bootstrap)
 //             and can call whatever it has been handed a reference to. Holding a
 //             reference is the permission; there is no other access check.
@@ -60,7 +61,66 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
     return session;
   }
 
-  room.onPeerJoin(({ peerId, userId }) => sessionFor(peerId, userId));
+  // Datagrams: messages that may be lost or arrive out of order, and are never
+  // resent. For things only worth having now (a shot fired, a cursor, a
+  // position), where a late copy is worse than none. Each kind gets its own
+  // unreliable WebRTC channel beside Trystero's reliable one; a peer reached
+  // only through others gets the reliable path instead.
+  const kinds = new Map(); // label -> { id, listeners, channels: Map<peerId, RTCDataChannel>, relay }
+  function openDatagrams(kind, label, peerId) {
+    if (kind.channels.has(peerId)) return;
+    const connection = room.getPeers()[peerId]?.connection;
+    if (!connection) return;
+    try {
+      // negotiated: both sides open the same numbered channel, no handshake needed.
+      const channel = connection.createDataChannel(`datagram:${label}`, {
+        negotiated: true, id: kind.id, ordered: false, maxRetransmits: 0,
+      });
+      channel.onmessage = ({ data }) => {
+        const session = sessions.get(peerId);
+        const message = JSON.parse(data);
+        for (const listener of kind.listeners) listener(message, { peerId, userId: session?.userId });
+      };
+      kind.channels.set(peerId, channel);
+    } catch (error) {
+      console.warn('[peer] no datagram channel to', peerId, error);
+    }
+  }
+  // id: a channel number from 2 to 1000 that every peer uses for this label.
+  function datagrams(label, { id }) {
+    let kind = kinds.get(label);
+    if (!kind) {
+      kind = { id, listeners: new Set(), channels: new Map(), relay: room.makeAction(`dg:${label}`.slice(0, 12)) };
+      kind.relay.onMessage((message, { peerId, userId }) => {
+        for (const listener of kind.listeners) listener(message, { peerId, userId });
+      });
+      kinds.set(label, kind);
+      for (const peerId of sessions.keys()) openDatagrams(kind, label, peerId);
+    }
+    return {
+      // To everyone, or to one peer with { target: peerId }. Never throws, never waits.
+      send(message, { target } = {}) {
+        const text = JSON.stringify(message);
+        for (const peerId of target ? [target] : sessions.keys()) {
+          const channel = kind.channels.get(peerId);
+          if (channel?.readyState === 'open') channel.send(text);
+          else if (!channel) kind.relay.send(message, { target: peerId }).catch(() => {});
+          // a channel still opening or already closed: the message is dropped
+        }
+      },
+      // How each peer is reached: 'open' (lossy channel), 'connecting', or 'relayed'.
+      paths: () => Object.fromEntries([...sessions.keys()].map((peerId) => [peerId, kind.channels.get(peerId)?.readyState ?? 'relayed'])),
+      onMessage(listener) {
+        kind.listeners.add(listener);
+        return () => kind.listeners.delete(listener);
+      },
+    };
+  }
+
+  room.onPeerJoin(({ peerId, userId }) => {
+    sessionFor(peerId, userId);
+    for (const [label, kind] of kinds) openDatagrams(kind, label, peerId);
+  });
   wire.onMessage((message, { peerId, userId }) => sessionFor(peerId, userId).dispatch(message));
   room.onPeerLeave(({ peerId }) => {
     // Every reference obtained through this peer stops working here.
@@ -68,6 +128,10 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
     if (!session) return;
     session.abort(Error('The peer left the room.'));
     sessions.delete(peerId);
+    for (const kind of kinds.values()) {
+      kind.channels.get(peerId)?.close();
+      kind.channels.delete(peerId);
+    }
     for (const listener of leaveListeners) listener(session);
   });
 
@@ -86,6 +150,7 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
       return () => leaveListeners.delete(listener);
     },
     peers: () => [...sessions.values()],
+    datagrams,
     async leave() {
       for (const session of sessions.values()) session.abort(Error('Left the room.'));
       sessions.clear();
