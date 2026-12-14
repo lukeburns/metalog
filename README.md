@@ -1,4 +1,4 @@
-# game
+# metalog
 
 A site that lives in the browser and can be edited from inside itself, with a
 history of every change and a way to reach other people running the same
