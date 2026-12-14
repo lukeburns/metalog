@@ -464,7 +464,13 @@ app.get('*', route(async (req, res, path) => {
     }
     // Revalidated on every use, so an edit to the bootstrap is never masked by the HTTP cache.
     const response = await fetch(req.url, { cache: 'no-cache' }).catch(() => null);
-    if (response?.ok) return res.respond(response);
+    if (response?.ok) {
+      // The web server's own caching advice would let the browser reuse a page's
+      // stylesheet or script without asking here again.
+      const headers = new Headers(response.headers);
+      headers.set('cache-control', 'no-cache');
+      return res.respond(new Response(response.body, { status: response.status, headers }));
+    }
     if (!isDirectory) return response ? res.respond(response) : res.text('Not Found', { status: 404 });
 
     // A directory that neither side has a page for: list it.

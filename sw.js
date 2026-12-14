@@ -27790,7 +27790,11 @@
         return sendModule(req, res, file);
       }
       const response = await fetch(req.url, { cache: "no-cache" }).catch(() => null);
-      if (response?.ok) return res.respond(response);
+      if (response?.ok) {
+        const headers = new Headers(response.headers);
+        headers.set("cache-control", "no-cache");
+        return res.respond(new Response(response.body, { status: response.status, headers }));
+      }
       if (!isDirectory2) return response ? res.respond(response) : res.text("Not Found", { status: 404 });
       const names = await compat_exports.promises.readdir(path);
       const entries2 = await Promise.all(names.map(async (name) => {

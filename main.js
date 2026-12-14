@@ -252,6 +252,14 @@ async function startRoom() {
   setStatus(`In room "${name}". Waiting for others…`);
 }
 
+// Draws the log as a tree, oldest at the top. Each row is one event; the
+// gutter on the left shows what follows what, one column per branch. The first
+// event made after a point continues its column, later ones start a new column
+// to the right, so the picture stays put as the head moves. The path from the
+// start to the head is drawn in the accent colour.
+const ROW = 22; // px, matches .history button in demo.css
+const LANE = 14;
+
 async function renderHistory() {
   const list = $('history');
   if (!list) return;
@@ -260,30 +268,78 @@ async function renderHistory() {
   const onPath = new Set();
   for (let at = head; at; at = byId.get(at)?.parent) onPath.add(at);
 
-  const row = (id, label, detail, classes) => {
+  const children = new Map(); // parent id (null for the start) -> events, oldest first
+  for (const event of [...events].sort((x, y) => x.time - y.time)) {
+    if (!children.has(event.parent)) children.set(event.parent, []);
+    children.get(event.parent).push(event);
+  }
+
+  // Walk the tree: a whole branch, then the next branch off the same point.
+  const placed = [{ id: null, lane: 0, row: 0, parent: null }];
+  const at = new Map([[null, placed[0]]]);
+  let lanes = 1;
+  const stack = [...(children.get(null) ?? [])].reverse().map((event, i, all) => ({ event, first: i === all.length - 1 }));
+  while (stack.length) {
+    const { event, first } = stack.pop();
+    const parent = at.get(event.parent);
+    const place = { id: event.id, event, lane: first ? parent.lane : lanes++, row: placed.length, parent };
+    placed.push(place);
+    at.set(event.id, place);
+    const next = children.get(event.id) ?? [];
+    for (let i = next.length - 1; i >= 0; i--) stack.push({ event: next[i], first: i === 0 });
+  }
+
+  const x = (lane) => 8 + lane * LANE;
+  const y = (row) => row * ROW + ROW / 2;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', x(lanes));
+  svg.setAttribute('height', placed.length * ROW);
+  svg.setAttribute('aria-hidden', 'true');
+  const draw = (name, attributes, classes) => {
+    const shape = document.createElementNS(svg.namespaceURI, name);
+    for (const [key, value] of Object.entries(attributes)) shape.setAttribute(key, value);
+    shape.setAttribute('class', classes);
+    return shape;
+  };
+  const lines = [];
+  const dots = [];
+  for (const place of placed) {
+    const state = place.id === head ? 'head' : place.id === null || onPath.has(place.id) ? 'on-path' : 'off-path';
+    if (place.parent) {
+      const from = place.parent;
+      // Out of the parent, across to this branch's column, then down.
+      const d = from.lane === place.lane
+        ? `M${x(from.lane)} ${y(from.row)}V${y(place.row)}`
+        : `M${x(from.lane)} ${y(from.row)}C${x(from.lane)} ${y(from.row) + ROW} ${x(place.lane)} ${y(from.row)} ${x(place.lane)} ${y(from.row) + ROW}V${y(place.row)}`;
+      // Lines on the way to the head go last so they are drawn on top.
+      lines[state === 'off-path' ? 'unshift' : 'push'](draw('path', { d, fill: 'none' }, state === 'off-path' ? 'off-path' : 'on-path'));
+    }
+    dots.push(draw('circle', { cx: x(place.lane), cy: y(place.row), r: place.id === head ? 4.5 : 3.5 }, state));
+  }
+  svg.append(...lines, ...dots);
+
+  const rows = placed.map((place) => {
+    const { event } = place;
+    const state = place.id === head ? 'head' : place.id === null || onPath.has(place.id) ? 'on-path' : 'off-path';
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.event = id ?? '';
-    button.className = classes.join(' ');
-    button.append(label);
+    button.dataset.event = place.id ?? '';
+    button.className = state;
+    button.style.paddingLeft = `${x(lanes) + 4}px`;
+    const who = !event || event.author === author ? '' : `${event.author.split(':')[1].slice(0, 4)}: `;
+    button.append(event ? `${who}${event.op} ${event.path}${event.note ? ` (${event.note})` : ''}` : 'files on disk');
     const small = document.createElement('span');
-    small.textContent = detail;
+    small.textContent = event ? `${new Date(event.time).toLocaleTimeString()} · ${event.id.slice(0, 7)}` : 'start';
     button.append(small);
     item.append(button);
     return item;
-  };
-
-  const rows = [row(null, 'files on disk', 'start', [head === null ? 'head' : 'on-path'])];
-  for (const event of events.slice(-60)) {
-    const time = new Date(event.time).toLocaleTimeString();
-    const who = event.author === author ? '' : `${event.author.split(':')[1].slice(0, 4)}: `;
-    const label = `${who}${event.op} ${event.path}${event.note ? ` (${event.note})` : ''}`;
-    const state = event.id === head ? 'head' : onPath.has(event.id) ? 'on-path' : 'off-path';
-    rows.push(row(event.id, label, `${time} · ${event.id.slice(0, 7)}`, [state]));
-  }
-  list.replaceChildren(...rows);
-  list.querySelector('.head')?.scrollIntoView({ block: 'nearest' });
+  });
+  const graph = document.createElement('li');
+  graph.className = 'graph';
+  graph.append(svg);
+  list.replaceChildren(graph, ...rows);
+  list.querySelector('button.head')?.scrollIntoView({ block: 'nearest' });
 }
 
 // Resolves once the service worker controls the page; until then app.js is
