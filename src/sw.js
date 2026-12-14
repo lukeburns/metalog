@@ -338,6 +338,12 @@ async function announce(changed) {
 
 const LOG = '/@log'; // GET: the head and all events. Add ?verify to check signatures.
 const LOG_HEAD = '/@log/head'; // POST { id }: move the head. id null is the disk alone.
+const LOG_EXPORT = '/@log/export'; // POST { ids }: those events with their file contents
+const LOG_EVENTS = '/@log/events'; // POST [{ event, content }]: take in events from elsewhere
+
+// Tells pages that the log changed (an event was added or the head moved), for
+// things that watch the log itself, like the peer sync in src/peer.js.
+const logChanged = () => hmrChannel.postMessage({ type: 'log' });
 
 // Changes are applied one at a time: each event names the head as its parent.
 let lastChange = Promise.resolve();
@@ -369,6 +375,7 @@ function checkout(target) {
     }
     forgetVersions();
     await log.setHead(target);
+    logChanged();
     return changed;
   });
 }
@@ -385,6 +392,7 @@ function checkout(target) {
 //   DELETE /<path>   remove the file or directory (recursively)
 //   GET    /@log     the event log: { head, author, events }
 //   POST   /@log/head   move the head: { id }
+//   POST   /@log/export and /@log/events   copy events out of and into the log
 //
 // PUT and DELETE append to the event log; an X-Note header (URI-encoded) is
 // kept on the event as words about the change.
@@ -481,6 +489,7 @@ app.put('*', route(async (req, res, path) => {
     return appended;
   });
   await announce([{ path, deleted: false }]);
+  logChanged();
   res.json({ id: event.id }, { status: 201 });
 }));
 
@@ -500,10 +509,17 @@ app.delete('*', route(async (req, res, path) => {
     return paths;
   });
   await announce(removed.length ? removed.map((file) => ({ path: file, deleted: true })) : [{ path, deleted: true }]);
+  if (removed.length) logChanged();
   res.send(null, { status: 204 });
 }));
 
 app.post('*', route(async (req, res, path) => {
+  if (path === LOG_EXPORT) return res.json(await log.exportEvents((await req.json()).ids));
+  if (path === LOG_EVENTS) {
+    const result = await exclusive(async () => log.importEvents(await req.json()));
+    if (result.added.length) logChanged();
+    return res.json(result);
+  }
   if (path !== LOG_HEAD) return res.fetch(req); // not ours: on to the web server
   const { id } = await req.json();
   const changed = await checkout(id ?? null);

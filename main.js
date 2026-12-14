@@ -233,10 +233,29 @@ async function moveHead(id) {
   setStatus(id ? `At event ${id.slice(0, 7)}.` : 'Back to the files on disk.');
 }
 
+// Open the page with #room=<any name> to share history with everyone else who
+// opens it with the same name. Their events arrive as more branches of the
+// tree; click one to read it. Nothing of theirs is applied until you do.
+async function startRoom() {
+  const name = new URLSearchParams(location.hash.slice(1)).get('room');
+  if (!name) return;
+  const { join, Far, logFacet, followLogs } = await import('./peer.js');
+  const log = logFacet();
+  const session = join(name, { bootstrap: Far('offer', { log: () => log }) });
+  followLogs(session, {
+    onPull: ({ added, rejected }) => {
+      if (rejected.length) setStatus(`${rejected.length} of a peer's events could not be accepted: ${rejected[0].reason}.`, true);
+      else setStatus(`${added.length} event${added.length === 1 ? '' : 's'} arrived from a peer.`);
+    },
+  });
+  session.onPeer(() => setStatus(`In room "${name}" with ${session.peers().length} other${session.peers().length === 1 ? '' : 's'}.`));
+  setStatus(`In room "${name}". Waiting for others…`);
+}
+
 async function renderHistory() {
   const list = $('history');
   if (!list) return;
-  const { head, events } = await (await fetch('@log')).json();
+  const { head, author, events } = await (await fetch('@log')).json();
   const byId = new Map(events.map((event) => [event.id, event]));
   const onPath = new Set();
   for (let at = head; at; at = byId.get(at)?.parent) onPath.add(at);
@@ -258,7 +277,8 @@ async function renderHistory() {
   const rows = [row(null, 'files on disk', 'start', [head === null ? 'head' : 'on-path'])];
   for (const event of events.slice(-60)) {
     const time = new Date(event.time).toLocaleTimeString();
-    const label = `${event.op} ${event.path}${event.note ? ` (${event.note})` : ''}`;
+    const who = event.author === author ? '' : `${event.author.split(':')[1].slice(0, 4)}: `;
+    const label = `${who}${event.op} ${event.path}${event.note ? ` (${event.note})` : ''}`;
     const state = event.id === head ? 'head' : onPath.has(event.id) ? 'on-path' : 'off-path';
     rows.push(row(event.id, label, `${time} · ${event.id.slice(0, 7)}`, [state]));
   }
@@ -271,6 +291,8 @@ async function renderHistory() {
 await ready;
 {
   await startEditor();
+  addEventListener('log-change', renderHistory);
+  startRoom();
   setStatus('Ready. Changes save as you type.');
   requestAnimationFrame(frame);
 }

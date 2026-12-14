@@ -150,3 +150,88 @@ export function revocable(target) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// The event log between peers. Each browser keeps a tree of signed events (see
+// src/log.js). Copying events between browsers only ever adds nodes to that
+// tree: two people editing at once make two branches, and nobody's head moves
+// until they choose to read another branch.
+//
+//   const session = join(room, { bootstrap: Far('offer', { log: () => logFacet() }) });
+//   followLogs(session);   // take in every peer's events, now and as they happen
+// ---------------------------------------------------------------------------
+
+const logUrl = (rest = '') => new URL(`@log${rest}`, new URL('.', import.meta.url));
+const logPost = async (rest, body) => (await fetch(logUrl(rest), { method: 'POST', body: JSON.stringify(body) })).json();
+const localLog = async () => (await fetch(logUrl())).json();
+
+// What to hand a peer so they can copy this browser's events. It lets them
+// read the whole history and see where this browser's head is; it does not let
+// them add events or move the head.
+export function logFacet() {
+  const watchers = new Set();
+  addEventListener('log-change', () => {
+    for (const watcher of watchers) {
+      E(watcher).changed().catch(() => watchers.delete(watcher)); // gone: stop telling them
+    }
+  });
+  return Far('log', {
+    ids: async () => (await localLog()).events.map((event) => event.id),
+    head: async () => (await localLog()).head,
+    events: (ids) => logPost('/export', { ids }),
+    // watcher.changed() is called whenever this log changes.
+    watch(watcher) {
+      watchers.add(watcher);
+    },
+  });
+}
+
+// Copies into this browser the events a remote log has and this one lacks.
+// Every event is verified by the service worker before it is kept.
+export async function pullLog(remoteLog) {
+  const have = new Set((await localLog()).events.map((event) => event.id));
+  let missing = (await E(remoteLog).ids()).filter((id) => !have.has(id));
+  const added = [];
+  const rejected = [];
+  while (missing.length) {
+    const orphans = [];
+    const before = added.length;
+    for (let i = 0; i < missing.length; i += 20) {
+      const result = await logPost('/events', await E(remoteLog).events(missing.slice(i, i + 20)));
+      added.push(...result.added);
+      for (const item of result.rejected) {
+        // A parent in a later batch: try again once the rest is in.
+        if (item.reason === 'parent unknown') orphans.push(item.id);
+        else rejected.push(item);
+      }
+    }
+    if (added.length === before) {
+      rejected.push(...orphans.map((id) => ({ id, reason: 'parent unknown' })));
+      break;
+    }
+    missing = orphans;
+  }
+  return { added, rejected };
+}
+
+// Pulls from every peer in the session, when they arrive and whenever their
+// log changes. `logOf` gets a peer's log from what they offer.
+export function followLogs(session, { logOf = (remote) => E(remote).log(), onPull } = {}) {
+  return session.onPeer(async ({ userId, remote }) => {
+    try {
+      const remoteLog = await logOf(remote);
+      let running = Promise.resolve();
+      const pull = () => {
+        running = running.then(async () => {
+          const result = await pullLog(remoteLog);
+          if (result.added.length || result.rejected.length) onPull?.({ userId, ...result });
+        }).catch((error) => console.warn('[peer] log pull failed', error));
+        return running;
+      };
+      await E(remoteLog).watch(Far('watcher', { changed: () => void pull() }));
+      await pull();
+    } catch (error) {
+      console.warn('[peer] could not follow a log', error);
+    }
+  });
+}

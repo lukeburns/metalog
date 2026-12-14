@@ -183,3 +183,81 @@ export async function describe({ checked = false } = {}) {
     : all;
   return { head: await getHead(), author: (await identity()).author, events: list };
 }
+
+// ---------------------------------------------------------------------------
+// Exchange with other logs. Events are self-describing and signed, so they can
+// be copied between browsers in any order of arrival and from any source: an
+// event is accepted when its id and signature check out, its parent is already
+// here, and (for a write) the bytes match the content hash. Taking in events
+// never moves the head; the tree just gains nodes.
+// ---------------------------------------------------------------------------
+
+const toBase64 = (bytes) => {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+};
+const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+
+// The named events with their file contents: [{ event, content? }], content in base64.
+export async function exportEvents(ids) {
+  const all = await events();
+  const items = [];
+  for (const id of ids) {
+    const event = all.get(id);
+    if (!event) continue;
+    const item = { event };
+    if (event.op === 'write') item.content = toBase64(new Uint8Array(await blob(event.content)));
+    items.push(item);
+  }
+  return items;
+}
+
+// Takes in [{ event, content? }]. Returns { added: [ids], rejected: [{ id, reason }] }.
+export async function importEvents(items) {
+  const all = await events();
+  const added = [];
+  const rejected = [];
+  let waiting = items.filter((item) => item?.event?.id && !all.has(item.event.id));
+
+  // Parents before children, whatever order they came in.
+  for (let progressed = true; progressed && waiting.length; ) {
+    progressed = false;
+    const later = [];
+    for (const item of waiting) {
+      const { event } = item;
+      if (event.parent !== null && !all.has(event.parent)) {
+        later.push(item);
+        continue;
+      }
+      progressed = true;
+      if (!(await verify(event))) {
+        rejected.push({ id: event.id, reason: 'bad id or signature' });
+        continue;
+      }
+      if (event.op === 'write') {
+        let bytes = await blob(event.content);
+        if (!bytes && item.content) {
+          bytes = fromBase64(item.content);
+          if ((await sha256(bytes)) !== event.content) bytes = null;
+          else await done((await write('blobs')).put(bytes, event.content));
+        }
+        if (!bytes) {
+          rejected.push({ id: event.id, reason: 'content missing or does not match its hash' });
+          continue;
+        }
+      }
+      // Stored exactly as signed; anything extra the sender attached is dropped.
+      const { id, parent, author, time, op, path, content, note, sig } = event;
+      const clean = { id, parent, author, time, op, path, sig };
+      if (content !== undefined) clean.content = content;
+      if (note !== undefined) clean.note = note;
+      await done((await write('events')).put(clean));
+      all.set(id, clean);
+      added.push(id);
+    }
+    waiting = later;
+  }
+  for (const item of waiting) rejected.push({ id: item.event.id, reason: 'parent unknown' });
+  return { added, rejected };
+}

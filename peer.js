@@ -24296,12 +24296,78 @@ function revocable(target) {
     }
   };
 }
+var logUrl = (rest = "") => new URL(`@log${rest}`, new URL(".", import.meta.url));
+var logPost = async (rest, body) => (await fetch(logUrl(rest), { method: "POST", body: JSON.stringify(body) })).json();
+var localLog = async () => (await fetch(logUrl())).json();
+function logFacet() {
+  const watchers = /* @__PURE__ */ new Set();
+  addEventListener("log-change", () => {
+    for (const watcher of watchers) {
+      E(watcher).changed().catch(() => watchers.delete(watcher));
+    }
+  });
+  return Far("log", {
+    ids: async () => (await localLog()).events.map((event) => event.id),
+    head: async () => (await localLog()).head,
+    events: (ids) => logPost("/export", { ids }),
+    // watcher.changed() is called whenever this log changes.
+    watch(watcher) {
+      watchers.add(watcher);
+    }
+  });
+}
+async function pullLog(remoteLog) {
+  const have = new Set((await localLog()).events.map((event) => event.id));
+  let missing2 = (await E(remoteLog).ids()).filter((id) => !have.has(id));
+  const added = [];
+  const rejected = [];
+  while (missing2.length) {
+    const orphans = [];
+    const before = added.length;
+    for (let i = 0; i < missing2.length; i += 20) {
+      const result = await logPost("/events", await E(remoteLog).events(missing2.slice(i, i + 20)));
+      added.push(...result.added);
+      for (const item of result.rejected) {
+        if (item.reason === "parent unknown") orphans.push(item.id);
+        else rejected.push(item);
+      }
+    }
+    if (added.length === before) {
+      rejected.push(...orphans.map((id) => ({ id, reason: "parent unknown" })));
+      break;
+    }
+    missing2 = orphans;
+  }
+  return { added, rejected };
+}
+function followLogs(session, { logOf = (remote) => E(remote).log(), onPull } = {}) {
+  return session.onPeer(async ({ userId, remote }) => {
+    try {
+      const remoteLog = await logOf(remote);
+      let running = Promise.resolve();
+      const pull = () => {
+        running = running.then(async () => {
+          const result = await pullLog(remoteLog);
+          if (result.added.length || result.rejected.length) onPull?.({ userId, ...result });
+        }).catch((error) => console.warn("[peer] log pull failed", error));
+        return running;
+      };
+      await E(remoteLog).watch(Far("watcher", { changed: () => void pull() }));
+      await pull();
+    } catch (error) {
+      console.warn("[peer] could not follow a log", error);
+    }
+  });
+}
 export {
   E,
   Far,
   file,
+  followLogs,
   join,
+  logFacet,
   makeFs,
+  pullLog,
   readOnly,
   revocable
 };

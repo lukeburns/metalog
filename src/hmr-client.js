@@ -269,6 +269,8 @@ let timer = null;
 let queue = Promise.resolve();
 
 channel.onmessage = ({ data }) => {
+  // The event log gained an event or its head moved.
+  if (data?.type === 'log' && typeof dispatchEvent === 'function') dispatchEvent(new CustomEvent('log-change'));
   if (data?.type !== 'change') return;
   // For app code that wants to react to any file changing (saves, levels, ...).
   if (typeof dispatchEvent === 'function') {
