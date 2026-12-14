@@ -369,6 +369,7 @@ async function renderHistory() {
   const list = $('history');
   if (!list) return;
   const { head, author, events } = await (await fetch('@log')).json();
+  $('me').textContent = `You are ${author.split(':')[1].slice(0, 4)}.`;
   const byId = new Map(events.map((event) => [event.id, event]));
   const onPath = new Set();
   for (let at = head; at; at = byId.get(at)?.parent) onPath.add(at);
