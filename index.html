@@ -21,6 +21,12 @@
       <button type="button" id="reset" title="Go back to the files on disk. Your edits stay in the history.">Reset</button>
     </div>
     <textarea id="source" aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <form class="room" id="room">
+      <label for="room-name">Room</label>
+      <input id="room-name" name="room" placeholder="a name to share" autocomplete="off" spellcheck="false">
+      <button type="submit">Join</button>
+      <span id="peers" role="status">Not in a room.</span>
+    </form>
     <ol class="history" id="history" aria-label="History of changes"></ol>
     <p class="status" id="status" role="status">Loading…</p>
   </section>

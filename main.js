@@ -233,23 +233,56 @@ async function moveHead(id) {
   setStatus(id ? `At event ${id.slice(0, 7)}.` : 'Back to the files on disk.');
 }
 
-// Open the page with #room=<any name> to share history with everyone else who
-// opens it with the same name. Their events arrive as more branches of the
-// tree; click one to read it. Nothing of theirs is applied until you do.
+// The room. Everyone who opens the page with the same #room=<name> shares
+// history: their events arrive as more branches of the tree, and the tree
+// shows where each of them is reading. Nothing of theirs is applied here
+// until you click one of their events.
+let session = null;
+const peers = new Map(); // peerId -> { author, head } once their log has been read, else {}
+
+function renderPeers() {
+  const name = new URLSearchParams(location.hash.slice(1)).get('room') ?? '';
+  if (document.activeElement !== $('room-name')) $('room-name').value = name;
+  const tag = (peer) => (peer.author ? peer.author.split(':')[1].slice(0, 4) : 'connecting…');
+  $('peers').textContent = !session
+    ? 'Not in a room.'
+    : peers.size
+      ? `Connected to ${peers.size}: ${[...peers.values()].map(tag).join(', ')}`
+      : 'Waiting for others…';
+}
+
 async function startRoom() {
+  await session?.leave().catch(() => {});
+  session = null;
+  peers.clear();
   const name = new URLSearchParams(location.hash.slice(1)).get('room');
-  if (!name) return;
-  const { join, Far, logFacet, followLogs } = await import('./peer.js');
-  const log = logFacet();
-  const session = join(name, { bootstrap: Far('offer', { log: () => log }) });
-  followLogs(session, {
-    onPull: ({ added, rejected }) => {
-      if (rejected.length) setStatus(`${rejected.length} of a peer's events could not be accepted: ${rejected[0].reason}.`, true);
-      else setStatus(`${added.length} event${added.length === 1 ? '' : 's'} arrived from a peer.`);
-    },
-  });
-  session.onPeer(() => setStatus(`In room "${name}" with ${session.peers().length} other${session.peers().length === 1 ? '' : 's'}.`));
-  setStatus(`In room "${name}". Waiting for others…`);
+  if (name) {
+    const { join, Far, logFacet, followLogs } = await import('./peer.js');
+    startRoom.log ??= logFacet();
+    const joined = join(name, { bootstrap: Far('offer', { log: () => startRoom.log }) });
+    session = joined;
+    joined.onPeer(({ peerId }) => {
+      if (!peers.has(peerId)) peers.set(peerId, {});
+      renderPeers();
+    });
+    joined.onLeave(({ peerId }) => {
+      peers.delete(peerId);
+      renderPeers();
+      renderHistory();
+    });
+    followLogs(joined, {
+      onPull: ({ peerId, author, head, added, rejected }) => {
+        if (session !== joined) return;
+        peers.set(peerId, { author, head });
+        renderPeers();
+        renderHistory();
+        if (rejected.length) setStatus(`${rejected.length} of a peer's events could not be accepted: ${rejected[0].reason}.`, true);
+        else if (added.length) setStatus(`${added.length} event${added.length === 1 ? '' : 's'} arrived from a peer.`);
+      },
+    });
+  }
+  renderPeers();
+  renderHistory();
 }
 
 // Draws the log as a tree, oldest at the top. Each row is one event; the
@@ -329,6 +362,13 @@ async function renderHistory() {
     button.style.paddingLeft = `${x(lanes) + 4}px`;
     const who = !event || event.author === author ? '' : `${event.author.split(':')[1].slice(0, 4)}: `;
     button.append(event ? `${who}${event.op} ${event.path}${event.note ? ` (${event.note})` : ''}` : 'files on disk');
+    // Peers who are reading this point right now.
+    for (const peer of peers.values()) {
+      if (!peer.author || (peer.head ?? null) !== place.id) continue;
+      const reader = document.createElement('em');
+      reader.textContent = `${peer.author.split(':')[1].slice(0, 4)} is here`;
+      button.append(reader);
+    }
     const small = document.createElement('span');
     small.textContent = event ? `${new Date(event.time).toLocaleTimeString()} · ${event.id.slice(0, 7)}` : 'start';
     button.append(small);
@@ -348,6 +388,18 @@ await ready;
 {
   await startEditor();
   addEventListener('log-change', renderHistory);
+  addEventListener('hashchange', startRoom);
+  $('room').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = $('room-name').value.trim();
+    const next = name ? `#room=${encodeURIComponent(name)}` : '';
+    if (next === location.hash) return;
+    if (next) location.hash = next;
+    else {
+      history.replaceState(null, '', location.pathname + location.search);
+      startRoom();
+    }
+  });
   startRoom();
   setStatus('Ready. Changes save as you type.');
   requestAnimationFrame(frame);

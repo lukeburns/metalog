@@ -40,6 +40,7 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
   const wire = room.makeAction('captp');
   const sessions = new Map(); // peerId -> { peerId, userId, remote, dispatch, abort }
   const listeners = new Set();
+  const leaveListeners = new Set();
 
   function sessionFor(peerId, userId) {
     let session = sessions.get(peerId);
@@ -63,8 +64,11 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
   wire.onMessage((message, { peerId, userId }) => sessionFor(peerId, userId).dispatch(message));
   room.onPeerLeave(({ peerId }) => {
     // Every reference obtained through this peer stops working here.
-    sessions.get(peerId)?.abort(Error('The peer left the room.'));
+    const session = sessions.get(peerId);
+    if (!session) return;
+    session.abort(Error('The peer left the room.'));
     sessions.delete(peerId);
+    for (const listener of leaveListeners) listener(session);
   });
 
   return {
@@ -75,6 +79,11 @@ export function join(roomName, { appId = 'sw-site-peer', bootstrap, ...config } 
       listeners.add(listener);
       for (const session of sessions.values()) listener(session);
       return () => listeners.delete(listener);
+    },
+    // Calls back with the same { peerId, userId, remote } when a peer leaves.
+    onLeave(listener) {
+      leaveListeners.add(listener);
+      return () => leaveListeners.delete(listener);
     },
     peers: () => [...sessions.values()],
     async leave() {
@@ -178,6 +187,7 @@ export function logFacet() {
   return Far('log', {
     ids: async () => (await localLog()).events.map((event) => event.id),
     head: async () => (await localLog()).head,
+    author: async () => (await localLog()).author,
     events: (ids) => logPost('/export', { ids }),
     // watcher.changed() is called whenever this log changes.
     watch(watcher) {
@@ -215,21 +225,30 @@ export async function pullLog(remoteLog) {
 }
 
 // Pulls from every peer in the session, when they arrive and whenever their
-// log changes. `logOf` gets a peer's log from what they offer.
+// log changes. `logOf` gets a peer's log from what they offer. After every
+// pull, onPull is told what came in and where that peer is now reading:
+// { peerId, userId, author, head, added, rejected }.
 export function followLogs(session, { logOf = (remote) => E(remote).log(), onPull } = {}) {
-  return session.onPeer(async ({ userId, remote }) => {
+  return session.onPeer(async ({ peerId, userId, remote }) => {
     try {
       const remoteLog = await logOf(remote);
       let running = Promise.resolve();
       const pull = () => {
         running = running.then(async () => {
           const result = await pullLog(remoteLog);
-          if (result.added.length || result.rejected.length) onPull?.({ userId, ...result });
+          const [author, head] = await Promise.all([
+            E(remoteLog).author().catch(() => undefined), // a peer on an older version
+            E(remoteLog).head(),
+          ]);
+          onPull?.({ peerId, userId, author, head, ...result });
         }).catch((error) => console.warn('[peer] log pull failed', error));
         return running;
       };
       await E(remoteLog).watch(Far('watcher', { changed: () => void pull() }));
       await pull();
+      // Also ask now and then, in case a notification was lost on the way.
+      const timer = setInterval(pull, 15000);
+      session.onLeave((gone) => gone.remote === remote && clearInterval(timer));
     } catch (error) {
       console.warn('[peer] could not follow a log', error);
     }
