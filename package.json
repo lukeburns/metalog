@@ -1,0 +1,20 @@
+{
+  "name": "game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js",
+    "dev": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js --servedir=. --serve=127.0.0.1:8000"
+  },
+  "dependencies": {
+    "@jcubic/wayne": "^0.20.2",
+    "@zenfs/core": "^3.0.0",
+    "@zenfs/dom": "^1.4.0",
+    "es-module-lexer": "^3.0.5",
+    "mime": "^4.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

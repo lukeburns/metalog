@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game</title>
+<!-- Bootstrap page. The site itself lives in the browser's file system and is
+     served by the service worker; this page only gets the service worker running. -->
+<script type="module">
+  import { ready } from './app.js';
+  await ready;
+
+  // Still on this page with the service worker in control means the file system
+  // has no page for this address yet. Load it as soon as something is written.
+  const { scope } = await navigator.serviceWorker.ready;
+  new BroadcastChannel(`hmr:${scope}`).onmessage = () => location.reload();
+</script>
+</head>
+<body>
+</body>
+</html>
