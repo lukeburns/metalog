@@ -1,8 +1,7 @@
 # metalog
 
-A site that lives in the browser and can be edited from inside itself, with a
-history of every change and a way to reach other people running the same
-thing.
+A multiplayer site that lives in the browser and can be collaboratively edited from inside itself, with a
+branching history of every change.
 
 - **A service worker is the web server.** Files written by the page are kept
   in the browser's own file system and served from there. Files that have not
