@@ -1,8 +1,12 @@
-// The app: bouncing balls that anyone in the room can fire onto anyone else's
-// stage. Everything here is yours to change, and so is sim.js, which holds
-// how a ball moves and looks. The host (main.js) knows nothing about balls.
-// It calls start() and offer() below and hands them `powers`: see the top of
-// main.js for what is in it.
+// The app: bouncing balls that anyone you have met can fire onto your stage,
+// and you onto theirs. sim.js holds how a ball moves and looks.
+//
+// It is given:
+//   others   a reference to each person met; the list changes as they come and go
+//   lossy    lossy(other).fire(ball) calls their fire() once with no reply. It
+//            may be lost and is never late: right for something only worth
+//            having now. other.fire(ball) is the same call delivered for
+//            certain, with a promise for the result.
 import * as sim from './sim.js';
 
 let balls = [];
@@ -29,9 +33,8 @@ export function offer() {
   };
 }
 
-// Called when the app loads, and again after every edit to this file or to
-// sim.js. `carried` is what the previous version's stop() returned: the balls,
-// so they keep their positions and speeds through an edit.
+// `carried` is what the previous version's stop() returned: the balls, so they
+// keep their positions and speeds through an edit to this file or to sim.js.
 export function start({ others, lossy, report }, carried) {
   balls = carried?.balls ?? [];
   let running = true;
@@ -72,9 +75,7 @@ export function start({ others, lossy, report }, carried) {
     canvas.dataset.balls = balls.length;
   }
 
-  // A click adds a ball here and fires the same ball on everyone else's
-  // stage. lossy() sends it once with no reply; write `other.fire(ball)`
-  // instead to have it delivered for certain and get a promise back.
+  // A click adds a ball here and fires the same ball on everyone else's stage.
   function onPointerDown(event) {
     const canvas = document.getElementById('stage');
     if (event.target !== canvas) return;

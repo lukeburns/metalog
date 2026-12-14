@@ -67,23 +67,24 @@ code { font-family: var(--mono); font-size: 0.92em; color: var(--accent); }
   overflow: hidden;
 }
 
-.tabs { display: flex; border-bottom: 1px solid var(--line); }
-
-.tabs button {
-  appearance: none;
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  padding: 10px 16px;
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  font: 12.5px var(--mono);
   color: var(--muted);
-  font: 13px var(--mono);
-  cursor: pointer;
 }
-.tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-#reset { margin-left: auto; }
+.tabs select {
+  padding: 3px 6px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  font: inherit;
+}
+.tabs select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 #source {
   flex: 1;
@@ -131,8 +132,6 @@ code { font-family: var(--mono); font-size: 0.92em; color: var(--accent); }
 .room button:hover { border-color: var(--accent); }
 .room :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .room #me { margin-left: auto; color: var(--accent); }
-.room #peers button { padding: 1px 8px; border-radius: 9px; }
-.room #peers button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
 .history {
   position: relative;
@@ -145,7 +144,7 @@ code { font-family: var(--mono); font-size: 0.92em; color: var(--accent); }
   border-top: 1px solid var(--line);
   color: var(--muted);
 }
-.history li { margin: 0; }
+.history li { display: flex; align-items: center; margin: 0; }
 /* The drawing of the tree lies over the left edge of the rows. */
 .history .graph { position: absolute; top: 0; left: 0; pointer-events: none; }
 .history svg { display: block; }
@@ -155,13 +154,13 @@ code { font-family: var(--mono); font-size: 0.92em; color: var(--accent); }
 .history circle.on-path { fill: var(--accent); }
 .history circle.head { fill: var(--accent); stroke: var(--ink); stroke-width: 1.5; }
 .history circle.off-path { fill: var(--muted); }
-.history button {
+.history .row {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 16px;
-  width: 100%;
   min-width: max-content;
-  height: 22px; /* ROW in main.js */
+  height: 22px; /* ROW in history.js */
   padding: 0 8px;
   background: none;
   border: 0;
@@ -171,20 +170,27 @@ code { font-family: var(--mono); font-size: 0.92em; color: var(--accent); }
   text-align: left;
   cursor: pointer;
 }
-.history button:hover { background: var(--field); }
+.history .row:hover { background: var(--field); }
 .history button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.history button span { flex: none; margin-left: auto; color: var(--muted); }
-.history button em {
+.history .row span { flex: none; margin-left: auto; color: var(--muted); }
+.history .row.head { color: var(--accent); font-weight: 600; }
+.history .row.off-path { color: var(--muted); }
+/* Someone who is reading this point. Click to follow them. */
+.history .reader {
   flex: none;
-  padding: 0 6px;
+  margin: 0 8px 0 4px;
+  padding: 0 8px;
+  height: 18px;
+  background: none;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 9px;
   color: var(--ink);
-  font-style: normal;
-  font-weight: 400;
+  font: 12px var(--mono);
+  white-space: nowrap;
+  cursor: pointer;
 }
-.history button.head { color: var(--accent); font-weight: 600; }
-.history button.off-path { color: var(--muted); }
+.history .reader:hover { border-color: var(--accent); }
+.history .reader[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
 .status {
   margin: 0;

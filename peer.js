@@ -13676,7 +13676,7 @@ function tameUrlConstructor(urlBlobTaming = "retain") {
     return {};
   }
   const URLPrototype = OriginalURL.prototype;
-  const SharedURL = function URL2(...rest) {
+  const SharedURL = function URL(...rest) {
     if (new.target === void 0) {
       throw TypeError2(
         "secure mode Calling %SharedURL% constructor as a function throws"
@@ -20463,8 +20463,8 @@ harden_default(decodeHex);
 var toHex3 = (value) => {
   return encodeHex(bytesFromImmutable(value));
 };
-var locationToLocationId = (location2) => {
-  const { designator, transport, hints } = location2;
+var locationToLocationId = (location) => {
+  const { designator, transport, hints } = location;
   let uri = `ocapn://${designator}.${transport}`;
   if (hints && typeof hints === "object") {
     const sortedKeys = Object.keys(hints).sort();
@@ -20500,8 +20500,8 @@ var enlivenSturdyRef = async (sturdyRef, provideSession, isSelfLocation, swissnu
   if (!details2) {
     throw Error("SturdyRef details not found");
   }
-  const { location: location2, swissNum } = details2;
-  if (isSelfLocation(location2)) {
+  const { location, swissNum } = details2;
+  if (isSelfLocation(location)) {
     const swissStr = decodeSwissnum(swissNum);
     const object = swissnumTable.get(swissStr);
     if (!object) {
@@ -20509,7 +20509,7 @@ var enlivenSturdyRef = async (sturdyRef, provideSession, isSelfLocation, swissnu
     }
     return object;
   }
-  const { ocapn } = await provideSession(location2);
+  const { ocapn } = await provideSession(location);
   return E(
     /** @type {any} */
     ocapn.getRemoteBootstrap()
@@ -20522,9 +20522,9 @@ var makeSturdyRefTracker = (swissnumTable) => {
      * @param {SwissNum} swissNum
      * @returns {SturdyRef}
      */
-    makeSturdyRef: (location2, swissNum) => {
+    makeSturdyRef: (location, swissNum) => {
       const sturdyRef = makeTagged("ocapn-sturdyref", void 0);
-      sturdyRefDetails.set(sturdyRef, { location: location2, swissNum });
+      sturdyRefDetails.set(sturdyRef, { location, swissNum });
       return harden_default(sturdyRef);
     },
     /**
@@ -24417,8 +24417,8 @@ var makeDescCodecs = (referenceKit) => {
       if (!details2) {
         throw Error("Cannot serialize: not a valid SturdyRef object");
       }
-      const { location: location2, swissNum } = details2;
-      OcapnPeerCodec.write(location2, syrupWriter);
+      const { location, swissNum } = details2;
+      OcapnPeerCodec.write(location, syrupWriter);
       syrupWriter.writeBytestring(swissNum);
     }
   );
@@ -24595,19 +24595,19 @@ var makeSessionId = (peerIdOne, peerIdTwo) => {
   const hash2 = sha2562(hash1);
   return bytesToImmutable(hash2);
 };
-var getLocationBytesForSignature = (location2) => {
+var getLocationBytesForSignature = (location) => {
   const myLocationBytes = serializeOcapnMyLocation({
     type: "my-location",
-    location: location2
+    location
   });
   return bytesToImmutable(myLocationBytes);
 };
-var signLocation = (location2, keyPair) => {
-  const locationBytes = getLocationBytesForSignature(location2);
+var signLocation = (location, keyPair) => {
+  const locationBytes = getLocationBytesForSignature(location);
   return keyPair.sign(locationBytes);
 };
-var assertLocationSignatureValid = (location2, signature, publicKey) => {
-  const locationBytes = getLocationBytesForSignature(location2);
+var assertLocationSignatureValid = (location, signature, publicKey) => {
+  const locationBytes = getLocationBytesForSignature(location);
   publicKey.assertSignatureValid(locationBytes, signature);
 };
 var signHandoffGive = (handoffGive, keyPair) => {
@@ -24642,7 +24642,7 @@ var randomGiftId = () => {
 };
 
 // ../ocapnweb/node_modules/@endo/ocapn/src/client/grant-tracker.js
-var makeGrantDetails = (location2, slot, type = "handoff", swissNum = void 0) => {
+var makeGrantDetails = (location, slot, type = "handoff", swissNum = void 0) => {
   if (type !== "handoff" && type !== "sturdy-ref") {
     throw Error(`Invalid grant type: ${type}`);
   }
@@ -24653,7 +24653,7 @@ var makeGrantDetails = (location2, slot, type = "handoff", swissNum = void 0) =>
     throw Error("Handoff must not have a swiss num");
   }
   return harden_default({
-    location: location2,
+    location,
     slot,
     type,
     ...swissNum !== void 0 && { swissNum }
@@ -25559,12 +25559,12 @@ function decodeSyrup(bytes, options = {}) {
 
 // ../ocapnweb/node_modules/@endo/ocapn/src/client/handshake.js
 var sendHandshake = (connection, selfIdentity, captpVersion) => {
-  const { keyPair, location: location2, locationSignature } = selfIdentity;
+  const { keyPair, location, locationSignature } = selfIdentity;
   const opStartSession = {
     type: "op:start-session",
     captpVersion,
     sessionPublicKey: keyPair.publicKey.descriptor,
-    location: location2,
+    location,
     locationSignature
   };
   const bytes = writeOcapnHandshakeMessage(opStartSession);
@@ -25587,7 +25587,7 @@ var makeSession = ({
   ocapn,
   connection
 }) => {
-  const { keyPair, location: location2, locationSignature } = selfIdentity;
+  const { keyPair, location, locationSignature } = selfIdentity;
   let nextHandoffCount = ZERO_N;
   return harden_default({
     id,
@@ -25600,7 +25600,7 @@ var makeSession = ({
     },
     self: {
       keyPair,
-      location: location2,
+      location,
       locationSignature
     },
     getHandoffCount: () => {
@@ -29772,8 +29772,8 @@ var makeReferenceKit = (logger, peerLocation, ocapnTable, grantTracker, sturdyRe
       Promise.resolve(internalPromise).then(settler.resolve, settler.reject);
       return answerPromise;
     },
-    makeSturdyRef: (location2, swissNum) => {
-      return sturdyRefTracker.makeSturdyRef(location2, swissNum);
+    makeSturdyRef: (location, swissNum) => {
+      return sturdyRefTracker.makeSturdyRef(location, swissNum);
     },
     provideHandoff: (signedGive) => {
       return makeHandoff(signedGive);
@@ -29792,9 +29792,9 @@ var makeReferenceKit = (logger, peerLocation, ocapnTable, grantTracker, sturdyRe
       }
       const grantDetails = grantTracker.getGrantDetails(val);
       if (grantDetails) {
-        const { location: location2, slot } = grantDetails;
+        const { location, slot } = grantDetails;
         const { type, isLocal } = parseSlot(slot);
-        const isThirdParty = location2 !== peerLocation;
+        const isThirdParty = location !== peerLocation;
         const position = getPositionForSlot(slot);
         const namedType = slotTypeToName(type);
         if (isLocal !== false) {
@@ -30813,18 +30813,18 @@ var makeClient = ({
     }
     return selfIdentity;
   };
-  const establishSession = (location2) => {
-    const netlayer = netlayers.get(location2.transport);
+  const establishSession = (location) => {
+    const netlayer = netlayers.get(location.transport);
     if (!netlayer) {
       throw Error(
-        `Netlayer not registered for transport: ${location2.transport}`
+        `Netlayer not registered for transport: ${location.transport}`
       );
     }
-    const destinationLocationId = locationToLocationId(location2);
+    const destinationLocationId = locationToLocationId(location);
     if (destinationLocationId === netlayer.locationId) {
       throw Error("Refusing to connect to self");
     }
-    const connection = netlayer.connect(location2);
+    const connection = netlayer.connect(location);
     const selfIdentity = getSelfIdentityForConnection(connection);
     sendHandshake(connection, selfIdentity, captpVersion);
     const pendingSession = sessionManager.makePendingSession(
@@ -30835,8 +30835,8 @@ var makeClient = ({
   };
   const grantTracker = makeGrantTracker();
   const sturdyRefTracker = makeSturdyRefTracker(swissnumTable);
-  const isSelfLocation = (location2) => {
-    const locationId = locationToLocationId(location2);
+  const isSelfLocation = (location) => {
+    const locationId = locationToLocationId(location);
     for (const netlayer of netlayers.values()) {
       if (netlayer.locationId === locationId) {
         return true;
@@ -30844,9 +30844,9 @@ var makeClient = ({
     }
     return false;
   };
-  const provideInternalSession = (location2) => {
-    logger.info(`provideInternalSession called with`, { location: location2 });
-    const locationId = locationToLocationId(location2);
+  const provideInternalSession = (location) => {
+    logger.info(`provideInternalSession called with`, { location });
+    const locationId = locationToLocationId(location);
     const activeSession = sessionManager.getActiveSession(locationId);
     if (activeSession) {
       logger.info(`provideInternalSession returning existing session`);
@@ -30860,7 +30860,7 @@ var makeClient = ({
     logger.info(
       `provideInternalSession connecting and establishing new session`
     );
-    const newSessionPromise = establishSession(location2);
+    const newSessionPromise = establishSession(location);
     return newSessionPromise;
   };
   const prepareOcapn = (connection, sessionId, peerLocation) => {
@@ -30972,8 +30972,8 @@ var makeClient = ({
      * @param {OcapnLocation} location
      * @returns {Promise<Session>}
      */
-    async provideSession(location2) {
-      const internalSession = await provideInternalSession(location2);
+    async provideSession(location) {
+      const internalSession = await provideInternalSession(location);
       const session = harden_default({
         getBootstrap: () => internalSession.ocapn.getRemoteBootstrap(),
         abort: (reason) => internalSession.ocapn.abort(reason)
@@ -30986,8 +30986,8 @@ var makeClient = ({
      * @param {SwissNum} swissNum
      * @returns {SturdyRef}
      */
-    makeSturdyRef(location2, swissNum) {
-      return sturdyRefTracker.makeSturdyRef(location2, swissNum);
+    makeSturdyRef(location, swissNum) {
+      return sturdyRefTracker.makeSturdyRef(location, swissNum);
     },
     /**
      * Enliven a SturdyRef by fetching the actual object
@@ -31093,8 +31093,8 @@ var makePeer = async (netlayers, { logger = quiet } = {}) => {
     if (passStyleOf(remotable) !== "remotable") {
       throw TypeError("Only capabilities can be published; wrap objects with ref()");
     }
-    const location2 = transport ? locations.find((l) => l.transport === transport) : locations[0];
-    if (!location2) throw TypeError(`No netlayer for transport ${transport}`);
+    const location = transport ? locations.find((l) => l.transport === transport) : locations[0];
+    if (!location) throw TypeError(`No netlayer for transport ${transport}`);
     let swiss = name ?? published.get(remotable);
     if (swiss === void 0) {
       swiss = randomSwiss();
@@ -31104,7 +31104,7 @@ var makePeer = async (netlayers, { logger = quiet } = {}) => {
       throw Error(`Another capability is already published as ${swiss}`);
     }
     client.registerSturdyRef(swiss, remotable);
-    return formatUri(location2, ascii.encode(swiss));
+    return formatUri(location, ascii.encode(swiss));
   };
   const unpublish = (uri) => {
     const { swissnum } = parseUri(uri);
@@ -31112,9 +31112,9 @@ var makePeer = async (netlayers, { logger = quiet } = {}) => {
   };
   const peerRef = (x) => {
     if (typeof x !== "string") return ref(x);
-    const { location: location2, swissnum } = parseUri(x);
+    const { location, swissnum } = parseUri(x);
     if (!swissnum) throw TypeError(`Not a sturdyref URI (no /s/ part): ${x}`);
-    const sturdy = client.makeSturdyRef(location2, swissnumFromBytes(swissnum));
+    const sturdy = client.makeSturdyRef(location, swissnumFromBytes(swissnum));
     return ref(client.enlivenSturdyRef(sturdy));
   };
   const close = () => client.shutdown();
@@ -31137,7 +31137,7 @@ var locationOf = (peerId) => ({ type: "ocapn-peer", transport: TRANSPORT, design
 var trystero = (room) => async (handlers, logger) => {
   const { peerId: selfId } = await room.getSelf();
   const wire = room.makeAction("ocapn");
-  const location2 = locationOf(selfId);
+  const location = locationOf(selfId);
   const connections = /* @__PURE__ */ new Map();
   const dialled = /* @__PURE__ */ new Map();
   let count = 0;
@@ -31188,7 +31188,7 @@ var trystero = (room) => async (handlers, logger) => {
     for (const [key, entry] of [...connections]) if (key.startsWith(`${peerId} `)) entry.close();
   });
   netlayer = {
-    location: location2,
+    location,
     locationId: `ocapn://${selfId}.${TRANSPORT}`,
     connect(remote) {
       if (remote.transport !== TRANSPORT) throw Error(`Unsupported transport: ${remote.transport}`);
@@ -31341,138 +31341,10 @@ async function meet(name, { appId = "sw-site-peer", ...config } = {}) {
     }
   };
 }
-function makeFs(directory = "/") {
-  const root = new URL(directory.endsWith("/") ? directory : `${directory}/`, location.href);
-  const at = (path) => {
-    const url = new URL(String(path).replace(/^\/+/, ""), root);
-    if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) {
-      throw Error(`${path} is outside ${root.pathname}`);
-    }
-    return url;
-  };
-  const check = (response, path) => {
-    if (!response.ok) throw Error(`${path}: HTTP ${response.status}`);
-    return response;
-  };
-  return ref({
-    async read(path) {
-      return check(await fetch(at(path)), path).text();
-    },
-    async write(path, content) {
-      check(await fetch(at(path), { method: "PUT", body: String(content) }), path);
-    },
-    async remove(path) {
-      check(await fetch(at(path), { method: "DELETE" }), path);
-    }
-  });
-}
-var readOnly = (fs) => ref({ read: (path) => fs.read(path) });
-var file = (fs, path) => ref({
-  read: () => fs.read(path),
-  write: (content) => fs.write(path, content)
-});
-function revocable(target, names) {
-  let live = true;
-  const methods2 = {};
-  for (const name of names) {
-    methods2[name] = (...args) => {
-      if (!live) throw Error("This access was revoked.");
-      return target[name](...args);
-    };
-  }
-  return {
-    facet: ref(methods2),
-    revoke() {
-      live = false;
-    }
-  };
-}
-var logUrl = (rest = "") => new URL(`@log${rest}`, new URL(".", import.meta.url));
-var logPost = async (rest, body) => (await fetch(logUrl(rest), { method: "POST", body: JSON.stringify(body) })).json();
-var localLog = async () => (await fetch(logUrl())).json();
-function logFacet() {
-  const watchers = /* @__PURE__ */ new Set();
-  addEventListener("log-change", () => {
-    for (const watcher of watchers) {
-      Promise.resolve(watcher()).catch(() => watchers.delete(watcher));
-    }
-  });
-  return ref({
-    ids: async () => (await localLog()).events.map((event) => event.id),
-    head: async () => (await localLog()).head,
-    author: async () => (await localLog()).author,
-    events: (ids) => logPost("/export", { ids }),
-    // changed() is called whenever this log changes.
-    watch(changed) {
-      watchers.add(changed);
-    }
-  });
-}
-async function pullLog(remoteLog) {
-  const have = new Set((await localLog()).events.map((event) => event.id));
-  let missing2 = (await remoteLog.ids()).filter((id) => !have.has(id));
-  const added = [];
-  const rejected = [];
-  while (missing2.length) {
-    const orphans = [];
-    const before = added.length;
-    for (let i = 0; i < missing2.length; i += 20) {
-      const result = await logPost("/events", await remoteLog.events(missing2.slice(i, i + 20)));
-      added.push(...result.added);
-      for (const item of result.rejected) {
-        if (item.reason === "parent unknown") orphans.push(item.id);
-        else rejected.push(item);
-      }
-    }
-    if (added.length === before) {
-      rejected.push(...orphans.map((id) => ({ id, reason: "parent unknown" })));
-      break;
-    }
-    missing2 = orphans;
-  }
-  return { added, rejected };
-}
-function followLogs(here, { logOf = (other) => other.log(), onPull } = {}) {
-  const following = /* @__PURE__ */ new Map();
-  here.on("disconnection", (other) => {
-    clearInterval(following.get(other)?.timer);
-    following.delete(other);
-  });
-  return here.on("connection", async (other) => {
-    const state = {};
-    following.set(other, state);
-    const connected = () => following.get(other) === state;
-    try {
-      const remoteLog = await logOf(other);
-      let running = Promise.resolve();
-      const pull = () => {
-        running = running.then(async () => {
-          if (!connected()) return;
-          const result = await pullLog(remoteLog);
-          const [author, head] = await Promise.all([remoteLog.author(), remoteLog.head()]);
-          onPull?.({ other, author, head, ...result });
-        }).catch((error) => connected() && console.warn("[peer] log pull failed", error));
-        return running;
-      };
-      await remoteLog.watch(() => void pull());
-      await pull();
-      if (connected()) state.timer = setInterval(pull, 15e3);
-    } catch (error) {
-      if (connected()) console.warn("[peer] could not follow a log", error);
-    }
-  });
-}
 export {
-  file,
-  followLogs,
-  logFacet,
   lossy,
-  makeFs,
   meet,
-  pullLog,
-  readOnly,
   ref,
-  revocable,
   sendOnly
 };
 /*! Bundled license information:

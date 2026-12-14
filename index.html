@@ -14,23 +14,23 @@
     <p class="meta" id="meta" data-morph-ignore>Starting…</p>
   </section>
 
-  <section class="editor" id="editor" data-morph-ignore>
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" data-file="game.js" aria-selected="true">game.js</button>
-      <button type="button" role="tab" data-file="sim.js" aria-selected="false">sim.js</button>
-      <button type="button" role="tab" data-file="index.html" aria-selected="false">index.html</button>
-      <button type="button" id="reset" title="Go back to the files on disk. Your edits stay in the history.">Reset</button>
+  <!-- Each part fills its own element. data-morph-ignore keeps an edit to this
+       file from disturbing what they have put there. -->
+  <section class="editor">
+    <div class="tabs">
+      <label for="file">File</label>
+      <select id="file" data-morph-ignore></select>
     </div>
-    <textarea id="source" aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-    <form class="room" id="room">
+    <textarea id="source" data-morph-ignore aria-label="File contents" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <form class="room" id="room" data-morph-ignore>
       <label for="room-name">Room</label>
       <input id="room-name" name="room" placeholder="a name to share" autocomplete="off" spellcheck="false">
       <button type="submit">Join</button>
       <span id="me" title="The first characters of this browser's signing key. Others see your events and your place in the tree under this name."></span>
       <span id="peers" role="status">Not in a room.</span>
     </form>
-    <ol class="history" id="history" aria-label="History of changes"></ol>
-    <p class="status" id="status" role="status">Loading…</p>
+    <ol class="history" id="history" data-morph-ignore aria-label="History of changes. Choose an event to go to it."></ol>
+    <p class="status" id="status" role="status" data-morph-ignore>Loading…</p>
   </section>
 </main>
 </body>
