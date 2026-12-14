@@ -4,15 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js",
-    "dev": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js --servedir=. --serve=127.0.0.1:8000"
+    "build": "npm run build:sw && npm run build:peer",
+    "build:sw": "esbuild src/sw.js --bundle --format=iife --target=es2022 --outfile=sw.js",
+    "build:peer": "esbuild src/peer.js --bundle --format=esm --target=es2022 --platform=browser --outfile=peer.js"
   },
   "dependencies": {
+    "@endo/captp": "^4.5.1",
     "@jcubic/wayne": "^0.20.2",
     "@zenfs/core": "^3.0.0",
     "@zenfs/dom": "^1.4.0",
     "es-module-lexer": "^3.0.5",
-    "mime": "^4.1.2"
+    "mime": "^4.1.2",
+    "trystero": "^0.27.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
